@@ -767,15 +767,15 @@ class TaxEngineBizkaia {
             const alimPct = Math.max(0, Number(dr.alimentosPct ?? p.alimentosPct ?? 15)) / 100;
             const rawAlim = alimImp * alimPct;
             const limDescPct = Math.max(0, Number(dr.alimentosLimitDescPct ?? 30)) / 100;
-            const descDeductionBase = deductions.descendientes; // 30% sobre cuantía de cada descendiente
-            if (desc > 0) {
-                const cap = descDeductionBase * limDescPct;
-                deductions.alimentos = r2(Math.min(rawAlim, cap));
-                if (rawAlim > cap) {
-                    warnings.alimentos = `Limitada al ${Math.round(limDescPct * 100)}% de deducción por descendientes (${r2(cap).toLocaleString('es-ES')} €)`;
-                }
-            } else {
-                deductions.alimentos = r2(rawAlim);
+            const descDeductionRef = desc > 0
+                ? deductions.descendientes
+                : (Number(dr.descendienteFirst) || 668);
+            const cap = descDeductionRef * limDescPct;
+            deductions.alimentos = r2(Math.min(rawAlim, cap));
+            if (rawAlim > cap) {
+                warnings.alimentos = desc > 0
+                    ? `Limitada al ${Math.round(limDescPct * 100)}% de deducción por descendientes (${r2(cap).toLocaleString('es-ES')} €)`
+                    : `Sin descendientes a cargo: tope ${Math.round(limDescPct * 100)}% s/ 1er descendiente (${r2(cap).toLocaleString('es-ES')} €)`;
             }
         }
 

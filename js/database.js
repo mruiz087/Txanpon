@@ -410,7 +410,11 @@ class DatabaseManager {
         };
 
         transactions.forEach(transaction => {
-            const month = new Date(transaction.date).getMonth();
+            const s = (transaction.date || '').toString().split('T')[0];
+            const parsedM = parseInt(s.slice(5, 7), 10);
+            const month = (!Number.isNaN(parsedM) && parsedM >= 1 && parsedM <= 12)
+                ? parsedM - 1
+                : new Date(transaction.date).getMonth();
             const amount = parseFloat(transaction.amount);
 
             if (!stats.transactionsByMonth[month]) {

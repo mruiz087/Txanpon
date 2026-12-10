@@ -183,8 +183,9 @@ class FinanzasApp {
                 this.state.accounts = [{ ...defaultAccount, id: newId }];
             }
 
-            // Si la base de datos no tiene movimientos aún, sembrar datos de prueba para validación
-            if (this.state.transactions.length === 0 && this.demoManager && !this._demoSeedAttempted) {
+            // Si la base de datos no tiene movimientos aún, sembrar datos demo solo si no se descartaron previamente
+            const demoDismissed = this.isSettingTruthy('demoSeedDismissed');
+            if (this.state.transactions.length === 0 && this.demoManager && !this._demoSeedAttempted && !demoDismissed) {
                 this._demoSeedAttempted = true;
                 await this.demoManager.seedFictionalData(this);
                 return;
@@ -6457,13 +6458,30 @@ class FinanzasApp {
         };
     }
 
+    /** Año, mes (0-11) y día en local desde YYYY-MM-DD (evita desfase UTC). */
+    getLocalDateParts(dateValue) {
+        const s = (dateValue || '').toString().split('T')[0];
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+        if (m) {
+            const year = parseInt(m[1], 10);
+            const monthIndex = parseInt(m[2], 10) - 1;
+            const day = parseInt(m[3], 10);
+            if (Number.isFinite(year) && monthIndex >= 0 && monthIndex <= 11 && Number.isFinite(day)) {
+                return { year, monthIndex, day };
+            }
+        }
+        const d = new Date(dateValue);
+        if (Number.isNaN(d.getTime())) return { year: NaN, monthIndex: 0, day: 1 };
+        return { year: d.getFullYear(), monthIndex: d.getMonth(), day: d.getDate() };
+    }
+
+    getLocalYear(dateValue) {
+        return this.getLocalDateParts(dateValue).year;
+    }
+
     /** Mes 0-11 desde fecha contable YYYY-MM-DD (evita desfase UTC). */
     getLocalMonthIndex(dateValue) {
-        const s = (dateValue || '').toString().split('T')[0];
-        const m = parseInt(s.slice(5, 7), 10);
-        if (!Number.isNaN(m) && m >= 1 && m <= 12) return m - 1;
-        const d = new Date(dateValue);
-        return Number.isNaN(d.getTime()) ? 0 : d.getMonth();
+        return this.getLocalDateParts(dateValue).monthIndex;
     }
 
     /** Tramo de meses para Total/Media del Año Fiscal. */
@@ -8015,6 +8033,9 @@ class FinanzasApp {
                     
                     const { data, metadata } = await this.backupManager.importData(backupString, password);
                     await this.db.importAllData(data);
+                    if (!(await this.demoManager?.isDemoActive(this.db))) {
+                        await this.db.setSetting('demoSeedDismissed', true);
+                    }
                     
                     await this.loadInitialData();
                     await this.refreshCurrentView();
@@ -8053,6 +8074,7 @@ class FinanzasApp {
         try {
             await this.db.clearAllData();
             await this.categoriesManager.initializeCategories(this.db);
+            await this.db.setSetting('demoSeedDismissed', true);
             await this.loadInitialData();
             await this.refreshCurrentView();
             this.notifyDriveDataChanged();
@@ -8746,29 +8768,19 @@ class FinanzasApp {
         }
     }
 
-    /** Obtiene el total anual de movimientos en la categoría Alquiler del sistema */
+    /** Obtiene el total anual de ingresos en la categoría Alquiler del sistema */
     getAnnualRentalGrossFromCategories(year = this.currentYear) {
         const yNum = Number(year);
         const categories = Array.isArray(this.state?.categories) ? this.state.categories : [];
         const exactIncomeCatIds = new Set(['ingreso_alquiler']);
-        const fallbackCatIds = new Set(['alquiler', 'ingreso_alquiler']);
-        const fallbackSubIds = new Set();
+        const fallbackIncomeCatIds = new Set(['alquiler', 'ingreso_alquiler']);
 
         categories.forEach((cat) => {
+            if (cat?.type !== 'income') return;
             const normName = String(cat?.name || '').trim().toLowerCase();
-            if (cat?.id === 'ingreso_alquiler' || (cat?.type === 'income' && normName === 'alquiler')) {
+            if (cat?.id === 'ingreso_alquiler' || normName === 'alquiler') {
                 exactIncomeCatIds.add(cat.id);
-            }
-            if (normName === 'alquiler') {
-                fallbackCatIds.add(cat.id);
-            }
-            if (Array.isArray(cat?.subcategories)) {
-                cat.subcategories.forEach((sub) => {
-                    const subNorm = String(sub?.name || '').trim().toLowerCase();
-                    if (subNorm === 'alquiler') {
-                        fallbackSubIds.add(sub.id);
-                    }
-                });
+                fallbackIncomeCatIds.add(cat.id);
             }
         });
 
@@ -8778,9 +8790,8 @@ class FinanzasApp {
         let fallbackCount = 0;
 
         (this.state?.transactions || []).forEach((t) => {
-            if (!t || t.isClosingAdjustment || t.isTransfer) return;
-            const d = new Date(t.date);
-            if (d.getFullYear() !== yNum) return;
+            if (!t || t.isClosingAdjustment || t.isTransfer || t.type !== 'income') return;
+            if (this.getLocalYear(t.date) !== yNum) return;
 
             const amount = this.getUserShareAmount(t);
             if (!Number.isFinite(amount)) return;
@@ -8788,7 +8799,7 @@ class FinanzasApp {
             if (exactIncomeCatIds.has(t.category)) {
                 primaryTotal += amount;
                 primaryCount += 1;
-            } else if (fallbackCatIds.has(t.category) || fallbackSubIds.has(t.subcategory)) {
+            } else if (fallbackIncomeCatIds.has(t.category)) {
                 fallbackTotal += amount;
                 fallbackCount += 1;
             }
@@ -8870,9 +8881,15 @@ class FinanzasApp {
                 incomeData.nominaBaseIRPF += baseIrpf;
                 incomeData.nomina += baseIrpf;
                 incomeData.retencionTrabajo += raw.results?.irpf ?? p.irpf?.retencion ?? 0;
-                const epsvVal = raw.results?.epsvEmpresa ?? raw.results?.epsv ?? p.epsv?.contribution ?? 0;
-                incomeData.epsvEmpresa += epsvVal;
-                incomeData.epsvTrabajador += raw.results?.epsv ?? p.epsv?.contribution ?? 0;
+                const hasSeparateEpsv = raw.results?.epsvEmpresa != null || raw.results?.epsvTrabajador != null;
+                const epsvEmpresaVal = hasSeparateEpsv
+                    ? (Number(raw.results?.epsvEmpresa) || 0)
+                    : (Number(raw.results?.epsv ?? p.epsv?.contribution) || 0);
+                const epsvTrabajadorVal = hasSeparateEpsv
+                    ? (Number(raw.results?.epsvTrabajador) || 0)
+                    : 0;
+                incomeData.epsvEmpresa += epsvEmpresaVal;
+                incomeData.epsvTrabajador += epsvTrabajadorVal;
 
                 const ssMonth = (raw.results?.mei || 0) + (raw.results?.contComunes || 0)
                     + (raw.results?.formacion || 0) + (raw.results?.desempleo || 0);
@@ -8954,32 +8971,69 @@ class FinanzasApp {
                 if (remResumenEl) remResumenEl.innerHTML = '<span class="text-slate-400 col-span-2 sm:col-span-4">Cuenta remunerada desactivada.</span>';
             }
 
-            // 4. Transacciones ordinarias del año fiscal
+            // 4. Transacciones ordinarias del año fiscal (sin desfase UTC y alineado con CategoriesManager)
+            const categoryById = new Map();
+            const subNameById = new Map();
+            (this.state.categories || []).forEach((cat) => {
+                if (!cat?.id) return;
+                categoryById.set(cat.id, cat);
+                (cat.subcategories || []).forEach((sub) => {
+                    if (sub?.id) {
+                        subNameById.set(sub.id, String(sub.name || '').trim().toLowerCase());
+                    }
+                });
+            });
+
             const yearTransactions = this.state.transactions.filter(t => {
-                if (t.isClosingAdjustment || t.isTransfer) return false;
-                const d = new Date(t.date);
-                return d.getFullYear() === this.currentYear;
+                if (!t || t.isClosingAdjustment || t.isTransfer) return false;
+                return this.getLocalYear(t.date) === Number(this.currentYear);
             });
 
             yearTransactions.forEach(t => {
                 const amount = this.getUserShareAmount(t);
+                if (!Number.isFinite(amount)) return;
+
                 if (t.type === 'income') {
-                    if (t.category === 'dividendos') incomeData.dividendos += amount;
-                    else if (t.category === 'intereses') incomeData.intereses += amount;
-                    else if (t.category === 'ganancias_patrimoniales') incomeData.gananciasPatrimoniales += amount;
-                    else if (t.category === 'compensaciones') incomeData.compensaciones += amount;
-                    else if (t.category === 'otros_ingresos') incomeData.otrosIngresos += amount;
-                    else if ((t.category === 'nomina' || t.category === 'ingreso_nomina') && !hasPayrollRecords && !usingManualWork) {
-                        incomeData.nominaBaseIRPF += amount;
-                        incomeData.nomina += amount;
-                        incomeData.retencionTrabajo += amount * 0.15;
+                    const catId = t.category;
+                    if (catId === 'ingreso_dividendos' || catId === 'dividendos') {
+                        incomeData.dividendos += amount;
+                    } else if (catId === 'ingreso_intereses' || catId === 'intereses') {
+                        incomeData.intereses += amount;
+                    } else if (catId === 'ingreso_ganancias' || catId === 'ganancias_patrimoniales') {
+                        incomeData.gananciasPatrimoniales += amount;
+                    } else if (catId === 'ingreso_compensaciones' || catId === 'compensaciones') {
+                        incomeData.compensaciones += amount;
+                    } else if (catId === 'ingreso_otros' || catId === 'otros_ingresos') {
+                        incomeData.otrosIngresos += amount;
+                    } else if (catId === 'ingreso_nomina' || catId === 'nomina') {
+                        if (!hasPayrollRecords && !usingManualWork) {
+                            incomeData.nominaBaseIRPF += amount;
+                            incomeData.nomina += amount;
+                            incomeData.retencionTrabajo += amount * 0.15;
+                        }
+                    } else if (catId !== 'ingreso_alquiler' && catId !== 'alquiler') {
+                        const catObj = categoryById.get(catId);
+                        if (catObj?.fiscalImpact) {
+                            incomeData.otrosIngresos += amount;
+                        }
                     }
                 } else if (t.type === 'expense') {
-                    if (!usingManualWork && (t.category === 'plan_pensiones' || t.subcategory === 'plan_pensiones')) {
+                    const subId = t.subcategory || '';
+                    const subNorm = subNameById.get(subId) || '';
+                    const catId = t.category || '';
+                    const catNorm = String(categoryById.get(catId)?.name || '').trim().toLowerCase();
+
+                    const isEpsvExpense = catId === 'plan_pensiones' || subId === 'plan_pensiones'
+                        || subId.includes('epsv') || subNorm.includes('epsv') || subNorm.includes('plan de pensiones') || catNorm.includes('epsv');
+                    const isDonativosExpense = subId === 'donaciones' || subId === 'donativos'
+                        || subId.includes('donacion') || subId.includes('donativo') || subNorm.includes('donacion') || subNorm.includes('donativo');
+                    const isSindicatoExpense = subId === 'sindicatos' || subId.includes('sindicat') || subNorm.includes('sindicat');
+
+                    if (!usingManualWork && isEpsvExpense) {
                         incomeData.epsvTrabajador += amount;
-                    } else if (t.subcategory === 'donaciones' && !(pPers.donativosImporte || currentParams.deductionDonativos)) {
+                    } else if (isDonativosExpense && !(pPers.donativosImporte || currentParams.deductionDonativos)) {
                         expensesData.donativos += amount;
-                    } else if (t.subcategory === 'sindicatos' && !(pPers.cuotaSindicatos || currentParams.deductionSindicatosColegios)) {
+                    } else if (isSindicatoExpense && !(pPers.cuotaSindicatos || currentParams.deductionSindicatosColegios)) {
                         expensesData.sindicatosColegios += amount;
                     }
                 }

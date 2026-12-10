@@ -342,7 +342,7 @@ class AccountsManager {
         // Filtrar ingresos históricos del mismo mes
         const monthlyIncomes = historicalTransactions.filter(t => 
             t.type === 'income' && 
-            new Date(t.date).getMonth() + 1 === month
+            this._getLocalMonth1Based(t.date) === month
         );
 
         let averageIncome = 0;
@@ -393,7 +393,7 @@ class AccountsManager {
         // Filtrar gastos históricos del mismo mes
         const monthlyExpenses = historicalTransactions.filter(t => 
             t.type === 'expense' && 
-            new Date(t.date).getMonth() + 1 === month
+            this._getLocalMonth1Based(t.date) === month
         );
 
         if (monthlyExpenses.length === 0) {
@@ -425,10 +425,32 @@ class AccountsManager {
         return expectedRecurring + expectedOneTime;
     }
 
+    _getLocalDateParts(dateValue) {
+        const s = (dateValue || '').toString().split('T')[0];
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+        if (m) {
+            return {
+                year: parseInt(m[1], 10),
+                month: parseInt(m[2], 10),
+                day: parseInt(m[3], 10)
+            };
+        }
+        const dt = new Date(dateValue);
+        return {
+            year: dt.getFullYear(),
+            month: dt.getMonth() + 1,
+            day: dt.getDate()
+        };
+    }
+
+    _getLocalMonth1Based(dateValue) {
+        return this._getLocalDateParts(dateValue).month;
+    }
+
     // Calcular confianza de la proyección
     calculateProjectionConfidence(historicalTransactions, month) {
         const monthlyTransactions = historicalTransactions.filter(t => 
-            new Date(t.date).getMonth() + 1 === month
+            this._getLocalMonth1Based(t.date) === month
         );
 
         if (monthlyTransactions.length === 0) {
@@ -482,8 +504,8 @@ class AccountsManager {
             // Obtener transacciones reales del mes
             const accountTransactions = await this.getAccountTransactions(db, accountId);
             const monthTransactions = accountTransactions.filter(t => {
-                const transactionDate = new Date(t.date);
-                return transactionDate.getMonth() + 1 === month && transactionDate.getFullYear() === year;
+                const { month: tMonth, year: tYear } = this._getLocalDateParts(t.date);
+                return tMonth === month && tYear === year;
             });
 
             const realIncome = monthTransactions

@@ -583,6 +583,7 @@ class DemoDataManager {
         await db.setSetting('partnerSharePercent', 50);
         await db.setSetting('currentYear', String(year));
         await db.setSetting(this.SETTING_KEY, true);
+        await db.setSetting('demoSeedDismissed', false);
 
         // 9. Recargar el estado en memoria de la app
         app.currentYear = year;
@@ -620,6 +621,7 @@ class DemoDataManager {
         const id = await db.addAccount(defaultAccount);
 
         await db.setSetting(this.SETTING_KEY, false);
+        await db.setSetting('demoSeedDismissed', true);
 
         await app.loadInitialData();
         await app.refreshCurrentView();

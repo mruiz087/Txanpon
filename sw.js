@@ -1,8 +1,8 @@
 // Service Worker para PWA - Funcionalidad offline-first
 // Rutas relativas al directorio del SW (compatible con GitHub Pages /Txanpon/)
-const CACHE_NAME = 'txanpon-v1.6.1';
-const STATIC_CACHE = 'txanpon-static-v1.6.1';
-const DYNAMIC_CACHE = 'txanpon-dynamic-v1.6.1';
+const CACHE_NAME = 'txanpon-v1.6.2';
+const STATIC_CACHE = 'txanpon-static-v1.6.2';
+const DYNAMIC_CACHE = 'txanpon-dynamic-v1.6.2';
 
 const APP_BASE = new URL('./', self.location.href);
 
@@ -16,13 +16,16 @@ const STATIC_ASSETS = [
     './',
     './index.html',
     './manifest.json',
+    './favicon.ico',
     './js/database.js',
     './js/encryption.js',
     './js/categories.js',
+    './js/math-input.js',
     './js/tax-engine.js',
     './js/payroll.js',
     './js/rental.js',
     './js/accounts.js',
+    './js/google-config.js',
     './js/drive-sync.js',
     './js/tolls.js',
     './js/demo-data.js',
@@ -101,8 +104,13 @@ self.addEventListener('fetch', (event) => {
                     }
                     return response;
                 })
-                .catch(() => {
-                    return caches.match(request);
+                .catch(async () => {
+                    const cached = await caches.match(request, { ignoreSearch: true });
+                    if (cached) return cached;
+                    if (request.destination === 'document') {
+                        return caches.match(appUrl('index.html'), { ignoreSearch: true });
+                    }
+                    return undefined;
                 })
         );
         return;
@@ -111,7 +119,7 @@ self.addEventListener('fetch', (event) => {
     // Estrategia para archivos estáticos externos / imágenes (Cache First)
     if (isStaticAsset(request)) {
         event.respondWith(
-            caches.match(request)
+            caches.match(request, { ignoreSearch: true })
                 .then((response) => {
                     if (response) {
                         return response;
@@ -130,8 +138,7 @@ self.addEventListener('fetch', (event) => {
                         })
                         .catch(() => {
                             if (request.destination === 'document') {
-                                return caches.match(appUrl('offline.html'))
-                                    .then((r) => r || caches.match(appUrl('index.html')));
+                                return caches.match(appUrl('index.html'), { ignoreSearch: true });
                             }
                         });
                 })
@@ -174,7 +181,7 @@ self.addEventListener('fetch', (event) => {
                 return response;
             })
             .catch(() => {
-                return caches.match(request);
+                return caches.match(request, { ignoreSearch: true });
             })
     );
 });
@@ -270,7 +277,6 @@ self.addEventListener('push', (event) => {
     const options = {
         body: 'Tienes nuevos datos financieros para revisar',
         icon: appUrl('icons/icon-192x192.png'),
-        badge: appUrl('icons/badge-72x72.png'),
         vibrate: [100, 50, 100],
         data: {
             dateOfArrival: Date.now(),
@@ -279,19 +285,17 @@ self.addEventListener('push', (event) => {
         actions: [
             {
                 action: 'explore',
-                title: 'Ver detalles',
-                icon: appUrl('icons/checkmark.png')
+                title: 'Ver detalles'
             },
             {
                 action: 'close',
-                title: 'Cerrar',
-                icon: appUrl('icons/xmark.png')
+                title: 'Cerrar'
             }
         ]
     };
     
     event.waitUntil(
-        self.registration.showNotification('Finanzas Bizkaia', options)
+        self.registration.showNotification('Txanpon · Finanzas Bizkaia', options)
     );
 });
 
@@ -397,16 +401,7 @@ function isOnline() {
 
 // Obtener versión del cache
 async function getCacheVersion() {
-    try {
-        const cache = await caches.open(STATIC_CACHE);
-        const response = await cache.match(appUrl('version.json'));
-        if (response) {
-            return await response.json();
-        }
-    } catch (error) {
-        console.error('Service Worker: Error obteniendo versión del cache:', error);
-    }
-    return null;
+    return { version: CACHE_NAME };
 }
 
 console.log('Service Worker: Cargado correctamente');
