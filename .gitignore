@@ -1,0 +1,12 @@
+# Dependencias / build
+node_modules/
+_site/
+
+# Config local con Client ID real (opcional)
+js/google-config.local.js
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

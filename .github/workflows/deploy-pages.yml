@@ -1,0 +1,73 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inject GOOGLE_CLIENT_ID
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+        run: |
+          if [ -z "$GOOGLE_CLIENT_ID" ]; then
+            echo "::warning::El secret GOOGLE_CLIENT_ID está vacío. Configúralo en Settings → Secrets and variables → Actions."
+          fi
+          python3 << 'PY'
+          import os
+          client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
+          # Escapar barras y comillas para literal JS de comillas simples
+          escaped = client_id.replace("\\", "\\\\").replace("'", "\\'")
+          content = (
+              "/**\n"
+              " * Generado en CI desde el secret GOOGLE_CLIENT_ID.\n"
+              " * No editar en el artifact de Pages; el repo lleva un placeholder.\n"
+              " */\n"
+              f"const GOOGLE_CLIENT_ID = '{escaped}';\n"
+          )
+          with open("js/google-config.js", "w", encoding="utf-8") as f:
+              f.write(content)
+          print(f"google-config.js generado ({len(content)} bytes)")
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='_site' \
+            --exclude='node_modules' \
+            --exclude='.cursor' \
+            --exclude='agent-transcripts' \
+            ./ _site/
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

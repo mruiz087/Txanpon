@@ -1,0 +1,83 @@
+{
+  "name": "finanzas-bizkaia",
+  "version": "1.0.0",
+  "description": "Aplicación avanzada de finanzas personales y simulación fiscal para Bizkaia",
+  "main": "index.html",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "echo 'No build step needed for vanilla JS'",
+    "test": "echo 'Testing not implemented yet'",
+    "lint": "echo 'Linting not implemented yet'",
+    "deploy": "echo 'Deploy to your preferred hosting service'"
+  },
+  "keywords": [
+    "finanzas",
+    "personal",
+    "bizkaia",
+    "fiscal",
+    "pwa",
+    "offline",
+    "javascript",
+    "indexeddb",
+    "spreadsheets"
+  ],
+  "author": "Finanzas Bizkaia Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/finanzas-bizkaia.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/finanzas-bizkaia/issues"
+  },
+  "homepage": "https://github.com/your-username/finanzas-bizkaia#readme",
+  "devDependencies": {
+    "serve": "^14.2.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead",
+    "not ie <= 11"
+  ],
+  "manifest": {
+    "name": "Finanzas Bizkaia",
+    "short_name": "Finanzas BK",
+    "description": "Gestión financiera personal y fiscal para Bizkaia",
+    "start_url": "./",
+    "display": "standalone",
+    "background_color": "#1e40af",
+    "theme_color": "#1e40af",
+    "orientation": "portrait-primary"
+  },
+  "pwa": {
+    "name": "Finanzas Bizkaia",
+    "short_name": "Finanzas BK",
+    "description": "Aplicación PWA para finanzas personales",
+    "background_color": "#1e40af",
+    "theme_color": "#1e40af",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "start_url": "./",
+    "scope": "./",
+    "icons": [
+      {
+        "src": "icons/icon-192x192.png",
+        "sizes": "192x192",
+        "type": "image/png"
+      },
+      {
+        "src": "icons/icon-512x512.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      }
+    ]
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
