@@ -633,10 +633,6 @@
                                             </div>
                                         </div>
 
-                                        <div>
-                                            <label for="movimientoDescripcionGasto" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Descripción</label>
-                                            <input type="text" id="movimientoDescripcionGasto" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Opcional (ej. Supermercado, taller...)">
-                                        </div>
 
                                         <!-- Shared Expense (Couple %) -->
                                         <div id="movimientoGastoParejaWrap" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3 space-y-2">
@@ -667,10 +663,7 @@
                                             <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">Categoría de ingreso</span>
                                             <div id="registroIncomePicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                                         </div>
-                                        <div>
-                                            <label for="movimientoDescripcion" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Descripción</label>
-                                            <input type="text" id="movimientoDescripcion" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Opcional">
-                                        </div>
+
                                     </div>
 
                                     <!-- Recurrence + Note -->
@@ -700,8 +693,8 @@
                                         </div>
 
                                         <div>
-                                            <label for="movimientoObservaciones" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Nota (opcional)</label>
-                                            <input type="text" id="movimientoObservaciones" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Detalle visible en la tabla anual">
+                                            <label for="movimientoObservaciones" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Descripción / Nota (opcional)</label>
+                                            <input type="text" id="movimientoObservaciones" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej. Supermercado, taller, comentario (visible en Año Fiscal y búsquedas)">
                                         </div>
                                     </div>
 
@@ -1319,10 +1312,6 @@
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" id="openPayrollSimulatorBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 whitespace-nowrap inline-flex items-center gap-1.5" title="Simular cambios salariales o de IRPF sin guardar">
-                                        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
-                                        <span>Simulador</span>
-                                    </button>
                                     <button type="button" id="nominasPropagateBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap" title="Copiar cuantías base del mes seleccionado a los meses siguientes">
                                         Propagar mes → Dic
                                     </button>
@@ -2678,10 +2667,29 @@
                     <label for="annualCellSelect" class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Selecciona un movimiento</label>
                     <select id="annualCellSelect" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl"></select>
                     <div id="annualCellNoteEdit" class="hidden mt-3">
-                        <label for="annualCellNoteInput" class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Nota</label>
-                        <input type="text" id="annualCellNoteInput" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl" placeholder="Nota">
+                        <label for="annualCellNoteInput" class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Descripción / Nota</label>
+                        <input type="text" id="annualCellNoteInput" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl" placeholder="Descripción o nota">
                         <button type="button" id="annualCellSaveNoteBtn" class="mt-2 w-full bg-primary text-white py-2 px-4 rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium">
                             Guardar nota
+                        </button>
+                    </div>
+                    <div id="annualCellAmountEdit" class="hidden mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                        <div>
+                            <label for="annualCellAmountInput" class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Nuevo importe (€)</label>
+                            <input type="number" step="0.01" min="0.01" id="annualCellAmountInput" class="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label for="annualCellAmountScope" class="block text-xs font-medium mb-1 text-slate-700 dark:text-slate-300">Aplicar cambio a</label>
+                            <select id="annualCellAmountScope" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
+                                <option value="only_this">Solo este movimiento</option>
+                                <option value="series_from_month">Este mes y siguientes de la serie recurrente</option>
+                                <option value="year_forward_update">Este mes y apuntes existentes hasta diciembre</option>
+                                <option value="year_forward_fill">Todos los meses desde este hasta diciembre (crea si falta)</option>
+                            </select>
+                            <p id="annualCellAmountScopeHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1"></p>
+                        </div>
+                        <button type="button" id="annualCellSaveAmountBtn" class="w-full bg-primary text-white py-2 px-4 rounded-xl hover:bg-blue-700 transition-colors text-sm font-semibold">
+                            Aplicar importe
                         </button>
                     </div>
                 </div>
@@ -2689,11 +2697,17 @@
                     <button type="button" id="annualCellAddBtn" class="w-full bg-red-600 text-white py-2.5 px-4 rounded-xl hover:bg-red-700 transition-colors text-sm font-medium">
                         Añadir gasto
                     </button>
-                    <button type="button" id="annualCellEditBtn" class="w-full bg-primary text-white py-2.5 px-4 rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium">
+                    <button type="button" id="annualCellAmountBtn" class="w-full bg-primary text-white py-2.5 px-4 rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium">
+                        Cambiar importe (mes / siguientes)
+                    </button>
+                    <button type="button" id="annualCellEditBtn" class="w-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 py-2.5 px-4 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-sm font-medium">
                         Modificar gasto
                     </button>
                     <button type="button" id="annualCellNoteBtn" class="w-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 py-2.5 px-4 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-sm font-medium">
                         Modificar nota
+                    </button>
+                    <button type="button" id="annualCellOpenRecBtn" class="hidden w-full border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30 py-2 px-4 rounded-xl hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition-colors text-xs font-semibold">
+                        Gestionar / ampliar serie en Recurrentes
                     </button>
                     <button type="button" id="annualCellDeleteBtn" class="w-full bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 py-2.5 px-4 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-950/70 transition-colors text-sm font-medium">
                         Eliminar gasto
@@ -3092,7 +3106,7 @@
                             <i data-lucide="repeat" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"></i>
                             <span>Recurrentes y suscripciones</span>
                         </h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pausa, ajusta cuotas futuras o finaliza series sin borrar el histórico cerrado.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Cambia importes desde el mes que elijas, amplía repeticiones o pausa/finaliza series sin borrar el histórico.</p>
                     </div>
                     <button type="button" id="recurrentesCloseBtn" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar">
                         <i data-lucide="x" class="w-5 h-5"></i>
@@ -3189,12 +3203,12 @@
                         </div>
 
                         <div>
-                            <label for="simTributacionSelect" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Modalidad tributación</label>
+                            <label for="simTributacionSelect" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Modalidad tributación <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(orientativo · pendiente revisión)</span></label>
                             <select id="simTributacionSelect" class="sim-input w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
                                 <option value="individual">Individual</option>
                                 <option value="conjunta">Conjunta</option>
                             </select>
-                            <p id="simTributacionHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Aplicable a la Declaración</p>
+                            <p id="simTributacionHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Tributación conjunta pendiente de revisión normativa</p>
                         </div>
 
                         <div class="flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
@@ -3248,21 +3262,21 @@
 
     <!-- JavaScript Files -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="js/database.js?v=1.6.5"></script>
-    <script src="js/encryption.js?v=1.6.5"></script>
-    <script src="js/categories.js?v=1.6.5"></script>
-    <script src="js/math-input.js?v=1.6.5"></script>
-    <script src="js/tax-engine.js?v=1.6.5"></script>
-    <script src="js/payroll.js?v=1.6.5"></script>
-    <script src="js/rental.js?v=1.6.5"></script>
-    <script src="js/accounts.js?v=1.6.5"></script>
-    <script src="js/google-config.js?v=1.6.5"></script>
-    <script src="js/drive-sync.js?v=1.6.5"></script>
-    <script src="js/tolls.js?v=1.6.5"></script>
-    <script src="js/demo-data.js?v=1.6.5"></script>
-    <script src="js/app.js?v=1.6.5"></script>
-    <script src="js/ui.js?v=1.6.5"></script>
-    <script src="js/backup.js?v=1.6.5"></script>
-    <script src="js/main.js?v=1.6.5"></script>
+    <script src="js/database.js?v=1.6.6"></script>
+    <script src="js/encryption.js?v=1.6.6"></script>
+    <script src="js/categories.js?v=1.6.6"></script>
+    <script src="js/math-input.js?v=1.6.6"></script>
+    <script src="js/tax-engine.js?v=1.6.6"></script>
+    <script src="js/payroll.js?v=1.6.6"></script>
+    <script src="js/rental.js?v=1.6.6"></script>
+    <script src="js/accounts.js?v=1.6.6"></script>
+    <script src="js/google-config.js?v=1.6.6"></script>
+    <script src="js/drive-sync.js?v=1.6.6"></script>
+    <script src="js/tolls.js?v=1.6.6"></script>
+    <script src="js/demo-data.js?v=1.6.6"></script>
+    <script src="js/app.js?v=1.6.6"></script>
+    <script src="js/ui.js?v=1.6.6"></script>
+    <script src="js/backup.js?v=1.6.6"></script>
+    <script src="js/main.js?v=1.6.6"></script>
 </body>
 </html>

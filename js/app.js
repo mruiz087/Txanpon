@@ -1491,7 +1491,7 @@ class FinanzasApp {
         const date = document.getElementById('movimientoFecha')?.value;
         const year = this.tollYearFromDate(date);
         const priceHint = document.getElementById('peajePriceHint');
-        const descEl = document.getElementById('movimientoDescripcionGasto');
+        const descEl = document.getElementById('movimientoObservaciones');
         const amountEl = document.getElementById('movimientoImporte');
 
         if (from && to && from !== to) {
@@ -5550,8 +5550,6 @@ class FinanzasApp {
 
         const amount = document.getElementById('movimientoImporte');
         const obs = document.getElementById('movimientoObservaciones');
-        const desc = document.getElementById('movimientoDescripcion');
-        const descGasto = document.getElementById('movimientoDescripcionGasto');
         const cat = document.getElementById('movimientoCategoria');
         const sub = document.getElementById('movimientoSubcategoria');
         const catSearch = document.getElementById('registroCatSearch');
@@ -5561,8 +5559,6 @@ class FinanzasApp {
 
         if (amount) amount.value = '';
         if (obs) obs.value = '';
-        if (desc) desc.value = '';
-        if (descGasto) descGasto.value = '';
         if (cat) cat.value = '';
         if (sub) sub.innerHTML = '<option value="">Seleccionar...</option>';
         if (catSearch) catSearch.value = '';
@@ -6052,6 +6048,7 @@ class FinanzasApp {
                     ? this.getOwnershipPercentForAccountId(accountId)
                     : (isShared ? partnerSharePercent : 100);
 
+                const noteText = (document.getElementById('movimientoObservaciones')?.value || '').trim();
                 base = {
                     type: 'expense',
                     amount,
@@ -6059,9 +6056,7 @@ class FinanzasApp {
                     category,
                     subcategory,
                     accountId,
-                    description: document.getElementById('movimientoDescripcionGasto')?.value
-                        || document.getElementById('movimientoObservaciones')?.value
-                        || '',
+                    description: noteText,
                     accountOwnershipPercent: accountOwnerPct,
                     sharedWithPartner: isShared,
                     partnerSharePercent: partnerSharePercent,
@@ -6073,14 +6068,14 @@ class FinanzasApp {
                     this.showToast('Selecciona el tipo de ingreso', 'error');
                     return;
                 }
+                const noteText = (document.getElementById('movimientoObservaciones')?.value || '').trim();
                 base = {
                     type: 'income',
                     amount,
                     date,
                     category,
                     accountId,
-                    description: document.getElementById('movimientoDescripcion').value,
-                    observations: document.getElementById('movimientoObservaciones').value,
+                    description: noteText,
                     timestamp: new Date().toISOString()
                 };
             }
@@ -6277,13 +6272,14 @@ class FinanzasApp {
         recurrenceFrequency = null,
         recurrenceCount = null,
         recurrenceId = null,
-        recurrenceIndex = 0
+        recurrenceIndex = 0,
+        jointFunding = null
     }) {
         const fromAcc = await this.accountsManager.getAccount(this.db, fromId)
             || this.state.accounts.find(a => String(a.id) === String(fromId));
         const toAcc = await this.accountsManager.getAccount(this.db, toId)
             || this.state.accounts.find(a => String(a.id) === String(toId));
-        const calc = this.computeTransferAmounts(fromAcc, toAcc, userAmount);
+        const calc = this.computeTransferAmounts(fromAcc, toAcc, userAmount, { jointFunding });
 
         const fromName = fromAcc?.name || 'Origen';
         const toName = toAcc?.name || 'Destino';
@@ -6417,7 +6413,11 @@ class FinanzasApp {
 
         document.getElementById('movimientoImporte').value = transaction.amount;
         document.getElementById('movimientoFecha').value = (transaction.date || '').split('T')[0];
-        document.getElementById('movimientoCuenta').value = transaction.accountId || '';
+        const editAccSel = document.getElementById('movimientoCuenta');
+        if (editAccSel) {
+            const normAcc = this.accountsManager.normalizeAccountId(transaction.accountId);
+            editAccSel.value = normAcc != null ? String(normAcc) : '';
+        }
         document.getElementById('movimientoObservaciones').value = transaction.description || transaction.observations || '';
         document.getElementById('movimientoRecurrente').checked = !!transaction.recurring;
         this.toggleRecurrenceFields();
@@ -6428,14 +6428,11 @@ class FinanzasApp {
 
         if (isIncome) {
             document.getElementById('movimientoTipoIngreso').value = transaction.category || '';
-            document.getElementById('movimientoDescripcion').value = transaction.description || '';
             this.renderRegistroIncomePicker();
         } else {
             document.getElementById('movimientoCategoria').value = transaction.category || '';
             await this.updateSubcategorySelector('movimientoSubcategoria', transaction.category, 'expense');
             document.getElementById('movimientoSubcategoria').value = transaction.subcategory || '';
-            const descGasto = document.getElementById('movimientoDescripcionGasto');
-            if (descGasto) descGasto.value = transaction.description || '';
 
             const isShared = transaction.sharedWithPartner === true
                 || (transaction.sharedWithPartner == null && (
@@ -6457,81 +6454,115 @@ class FinanzasApp {
         }
 
         this.syncRegistroPickerSelection();
+        this.updateMovementBalancePreview();
         this.showToast('Editando movimiento', 'info');
         document.getElementById('movimientoImporte')?.focus();
     }
 
     async duplicateTransaction(id) {
-        const transaction = this.state.transactions.find(t => t.id === id);
+        const transaction = this.state.transactions.find(t => String(t.id) === String(id));
         if (!transaction) {
             this.showToast('Movimiento no encontrado', 'error');
             return;
         }
 
-        await this.showView('registro');
         this.editingTransactionId = null;
+        await this.showView('registro');
         await this.updateCategorySelectors();
         await this.updateAccountSelectors();
 
         const today = this.db.toLocalDateStr(new Date());
+        const targetTipo = transaction.isTransfer
+            ? 'transferencia'
+            : (transaction.type === 'income' ? 'ingreso' : 'gasto');
+
+        const radio = document.querySelector(`input[name="tipoMovimiento"][value="${targetTipo}"]`);
+        if (radio) radio.checked = true;
+        this.toggleMovementFields(targetTipo, { skipAccountSync: true });
+
+        const catSearch = document.getElementById('registroCatSearch');
+        if (catSearch) catSearch.value = '';
+
+        const obsVal = transaction.description || transaction.observations || '';
+        const obsEl = document.getElementById('movimientoObservaciones');
+        if (obsEl) obsEl.value = obsVal;
+
+        const fechaEl = document.getElementById('movimientoFecha');
+        if (fechaEl) fechaEl.value = today;
+
+        const recurEl = document.getElementById('movimientoRecurrente');
+        if (recurEl) recurEl.checked = false;
+        const freqEl = document.getElementById('movimientoFrecuencia');
+        const countEl = document.getElementById('movimientoRecurrencias');
+        if (freqEl) freqEl.value = transaction.recurrenceFrequency || 'monthly';
+        if (countEl) countEl.value = String(transaction.recurrenceCount || 12);
+        this.toggleRecurrenceFields();
 
         if (transaction.isTransfer) {
-            const radio = document.querySelector('input[name="tipoMovimiento"][value="transferencia"]');
-            if (radio) {
-                radio.checked = true;
-                this.toggleMovementFields('transferencia');
-            }
-            document.getElementById('movimientoImporte').value = transaction.userAmount ?? transaction.amount;
-            document.getElementById('movimientoFecha').value = today;
+            document.getElementById('movimientoImporte').value = String(transaction.userAmount ?? transaction.amount ?? '');
             const origen = document.getElementById('movimientoCuentaOrigen');
             const destino = document.getElementById('movimientoCuentaDestino');
-            if (origen) origen.value = transaction.fromAccountId ?? (transaction.transferRole === 'out' ? transaction.accountId : '');
-            if (destino) destino.value = transaction.toAccountId ?? (transaction.transferRole === 'in' ? transaction.accountId : '');
-            document.getElementById('movimientoObservaciones').value = transaction.description || '';
-            document.getElementById('movimientoRecurrente').checked = false;
-            this.toggleRecurrenceFields();
+            const normFrom = this.accountsManager.normalizeAccountId(
+                transaction.fromAccountId ?? (transaction.transferRole === 'out' ? transaction.accountId : '')
+            );
+            const normTo = this.accountsManager.normalizeAccountId(
+                transaction.toAccountId ?? (transaction.transferRole === 'in' ? transaction.accountId : '')
+            );
+            if (origen && normFrom != null) origen.value = String(normFrom);
+            if (destino && normTo != null) destino.value = String(normTo);
             this.transferJointFunding = (transaction.transferMode === 'to_joint' || transaction.jointFunding === 'shared')
                 ? 'shared'
                 : 'mine';
             this.updateTransferJointFundingVisibility();
             this.updateTransferHint();
-            this.showToast('Transferencia cargada para duplicar', 'info');
+            this.updateMovementBalancePreview();
+            this.showToast('Transferencia lista para revisar y aceptar', 'info');
             document.getElementById('movimientoImporte')?.focus();
             return;
         }
 
-        const isIncome = transaction.type === 'income';
-        const tipo = isIncome ? 'ingreso' : 'gasto';
-        const radio = document.querySelector(`input[name="tipoMovimiento"][value="${tipo}"]`);
-        if (radio) {
-            radio.checked = true;
-            this.toggleMovementFields(tipo);
+        document.getElementById('movimientoImporte').value = String(transaction.amount ?? '');
+
+        const cuentaSel = document.getElementById('movimientoCuenta');
+        const normAcc = this.accountsManager.normalizeAccountId(transaction.accountId);
+        if (cuentaSel && normAcc != null) {
+            const hasOption = Array.from(cuentaSel.options).some(opt => String(opt.value) === String(normAcc));
+            if (hasOption) cuentaSel.value = String(normAcc);
         }
 
-        document.getElementById('movimientoImporte').value = transaction.amount;
-        document.getElementById('movimientoFecha').value = today;
-        document.getElementById('movimientoCuenta').value = transaction.accountId || '';
-        document.getElementById('movimientoObservaciones').value = transaction.observations || '';
-        document.getElementById('movimientoRecurrente').checked = false;
-        this.toggleRecurrenceFields();
-
-        if (isIncome) {
-            document.getElementById('movimientoTipoIngreso').value = transaction.category || '';
-            document.getElementById('movimientoDescripcion').value = transaction.description || '';
+        if (targetTipo === 'ingreso') {
+            const incSel = document.getElementById('movimientoTipoIngreso');
+            if (incSel) incSel.value = transaction.category || '';
             this.renderRegistroIncomePicker();
         } else {
-            document.getElementById('movimientoCategoria').value = transaction.category || '';
+            const catSel = document.getElementById('movimientoCategoria');
+            if (catSel) catSel.value = transaction.category || '';
             await this.updateSubcategorySelector('movimientoSubcategoria', transaction.category, 'expense');
-            document.getElementById('movimientoSubcategoria').value = transaction.subcategory || '';
-            const descGasto = document.getElementById('movimientoDescripcionGasto');
-            if (descGasto) descGasto.value = transaction.description || '';
+            const subSel = document.getElementById('movimientoSubcategoria');
+            if (subSel) subSel.value = transaction.subcategory || '';
+
+            const isShared = transaction.sharedWithPartner === true
+                || (transaction.sharedWithPartner == null && (
+                    (transaction.accountOwnershipPercent != null && transaction.accountOwnershipPercent < 100) ||
+                    this.state.accounts.find(a => String(a.id) === String(transaction.accountId))?.isJoint
+                ));
+            const gastoParejaCb = document.getElementById('movimientoGastoPareja');
+            const parejaWrap = document.getElementById('movimientoParejaPctWrap');
+            const parejaPct = document.getElementById('movimientoParejaPct');
+            if (gastoParejaCb) gastoParejaCb.checked = !!isShared;
+            if (parejaWrap) parejaWrap.classList.toggle('hidden', !isShared);
+            if (parejaPct) {
+                parejaPct.value = transaction.partnerSharePercent || transaction.accountOwnershipPercent || this.getPartnerSharePercent();
+            }
+
             this.renderRegistroGroupPicker();
             this.renderRegistroPartidaPicker();
             this.syncPeajePanelVisibility();
         }
 
         this.syncRegistroPickerSelection();
-        this.showToast('Movimiento cargado con fecha de hoy', 'info');
+        this.updateMovementBalancePreview();
+        this.showToast('Movimiento listo para revisar y aceptar', 'info');
         document.getElementById('movimientoImporte')?.focus();
     }
 
@@ -7616,8 +7647,10 @@ class FinanzasApp {
         this._annualCellContext = null;
         const pick = document.getElementById('annualCellPick');
         const noteEdit = document.getElementById('annualCellNoteEdit');
+        const amountEdit = document.getElementById('annualCellAmountEdit');
         if (pick) pick.classList.add('hidden');
         if (noteEdit) noteEdit.classList.add('hidden');
+        if (amountEdit) amountEdit.classList.add('hidden');
     }
 
     async openAnnualCellDetail(groupId, lineId, monthIndex, cellType = 'expense') {
@@ -7658,6 +7691,7 @@ class FinanzasApp {
             end,
             txs,
             lineName,
+            monthName,
             cellType: isIncome ? 'income' : 'expense'
         };
 
@@ -7666,8 +7700,11 @@ class FinanzasApp {
         const listEl = document.getElementById('annualCellList');
         const pick = document.getElementById('annualCellPick');
         const noteEdit = document.getElementById('annualCellNoteEdit');
+        const amountEdit = document.getElementById('annualCellAmountEdit');
+        const amountBtn = document.getElementById('annualCellAmountBtn');
         const editBtn = document.getElementById('annualCellEditBtn');
         const noteBtn = document.getElementById('annualCellNoteBtn');
+        const openRecBtn = document.getElementById('annualCellOpenRecBtn');
         const deleteBtn = document.getElementById('annualCellDeleteBtn');
         const addBtn = document.getElementById('annualCellAddBtn');
 
@@ -7682,8 +7719,11 @@ class FinanzasApp {
                 const shareHint = Math.abs(share - full) > 0.001
                     ? ` <span class="text-xs text-pink-600 dark:text-pink-400">(tuyos ${this.formatCurrency(share)})</span>`
                     : '';
+                const recTag = t.recurrenceId
+                    ? ' <span class="text-[11px] font-medium text-blue-600 dark:text-blue-400">· recurrente</span>'
+                    : '';
                 return `<div class="py-1.5 border-b border-slate-100 dark:border-slate-800">
-                    <span class="font-medium font-mono tabular-nums text-slate-800 dark:text-slate-100">${this.formatDate(t.date)}: ${this.formatCurrency(full)}${shareHint}</span>
+                    <span class="font-medium font-mono tabular-nums text-slate-800 dark:text-slate-100">${this.formatDate(t.date)}: ${this.formatCurrency(full)}${shareHint}${recTag}</span>
                     ${note ? `<span class="block text-xs text-slate-500 dark:text-slate-400">${this.escapeHtml(note)}</span>` : ''}
                 </div>`;
             }).join('')
@@ -7691,11 +7731,15 @@ class FinanzasApp {
 
         if (pick) pick.classList.add('hidden');
         if (noteEdit) noteEdit.classList.add('hidden');
+        if (amountEdit) amountEdit.classList.add('hidden');
+        if (amountBtn) amountBtn.classList.toggle('hidden', txs.length === 0);
         if (editBtn) {
             editBtn.classList.toggle('hidden', txs.length === 0);
-            editBtn.textContent = isIncome ? 'Modificar ingreso' : 'Modificar gasto';
+            editBtn.textContent = isIncome ? 'Modificar ingreso completo' : 'Modificar gasto completo';
         }
         if (noteBtn) noteBtn.classList.toggle('hidden', txs.length === 0);
+        const firstRecTx = txs.find(t => t.recurrenceId);
+        if (openRecBtn) openRecBtn.classList.toggle('hidden', !firstRecTx);
         if (deleteBtn) {
             deleteBtn.classList.toggle('hidden', txs.length === 0);
             deleteBtn.textContent = isIncome ? 'Eliminar ingreso' : 'Eliminar gasto';
@@ -7713,10 +7757,19 @@ class FinanzasApp {
         bindOnce('annualCellCloseBtn', () => this.closeAnnualCellModal());
         bindOnce('annualCellCancelBtn', () => this.closeAnnualCellModal());
         bindOnce('annualCellAddBtn', () => this.annualCellAddExpense());
+        bindOnce('annualCellAmountBtn', () => this.annualCellStartAmountEdit());
         bindOnce('annualCellEditBtn', () => this.annualCellStartEdit());
         bindOnce('annualCellNoteBtn', () => this.annualCellStartNoteEdit());
         bindOnce('annualCellDeleteBtn', () => this.annualCellStartDelete());
         bindOnce('annualCellSaveNoteBtn', () => this.annualCellSaveNote());
+        bindOnce('annualCellSaveAmountBtn', () => this.annualCellSaveAmount());
+        bindOnce('annualCellOpenRecBtn', () => {
+            const select = document.getElementById('annualCellSelect');
+            const selectedTx = txs.find(t => String(t.id) === String(select?.value)) || firstRecTx;
+            const recId = selectedTx?.recurrenceId || firstRecTx?.recurrenceId || null;
+            this.closeAnnualCellModal();
+            this.openRecurrentesModal(recId);
+        });
 
         modal.onclick = (e) => { if (e.target === modal) this.closeAnnualCellModal(); };
         modal.classList.remove('hidden');
@@ -7775,6 +7828,9 @@ class FinanzasApp {
             const label = `${this.formatDate(t.date)} · ${this.formatCurrency(t.amount)}${note ? ' — ' + note : ''}`;
             return `<option value="${t.id}">${this.escapeHtml(label)}</option>`;
         }).join('');
+        if (ctx.txs.length > 0) {
+            select.value = String(ctx.txs[0].id);
+        }
         pick.classList.remove('hidden');
     }
 
@@ -7789,6 +7845,7 @@ class FinanzasApp {
         }
         this.annualCellPopulateSelect();
         document.getElementById('annualCellNoteEdit')?.classList.add('hidden');
+        document.getElementById('annualCellAmountEdit')?.classList.add('hidden');
         const deleteBtn = document.getElementById('annualCellDeleteBtn');
         if (deleteBtn) {
             deleteBtn.textContent = ctx.cellType === 'income' ? 'Eliminar ingreso' : 'Eliminar gasto';
@@ -7804,7 +7861,6 @@ class FinanzasApp {
             await this.editTransaction(id);
         };
         select.onchange = go;
-        // Also allow confirming via double-intent: change button temporarily
         const editBtn = document.getElementById('annualCellEditBtn');
         if (editBtn) {
             editBtn.textContent = 'Abrir seleccionado';
@@ -7822,9 +7878,10 @@ class FinanzasApp {
         }
         this.annualCellPopulateSelect();
         document.getElementById('annualCellNoteEdit')?.classList.add('hidden');
+        document.getElementById('annualCellAmountEdit')?.classList.add('hidden');
         const editBtn = document.getElementById('annualCellEditBtn');
         if (editBtn) {
-            editBtn.textContent = ctx.cellType === 'income' ? 'Modificar ingreso' : 'Modificar gasto';
+            editBtn.textContent = ctx.cellType === 'income' ? 'Modificar ingreso completo' : 'Modificar gasto completo';
             editBtn.onclick = () => this.annualCellStartEdit();
         }
         const select = document.getElementById('annualCellSelect');
@@ -7844,13 +7901,14 @@ class FinanzasApp {
         const ctx = this._annualCellContext;
         if (!ctx?.txs?.length) return;
         this.annualCellPopulateSelect();
+        document.getElementById('annualCellAmountEdit')?.classList.add('hidden');
         const noteEdit = document.getElementById('annualCellNoteEdit');
         const noteInput = document.getElementById('annualCellNoteInput');
         const select = document.getElementById('annualCellSelect');
         if (!noteEdit || !noteInput || !select) return;
         const editBtn = document.getElementById('annualCellEditBtn');
         if (editBtn) {
-            editBtn.textContent = ctx.cellType === 'income' ? 'Modificar ingreso' : 'Modificar gasto';
+            editBtn.textContent = ctx.cellType === 'income' ? 'Modificar ingreso completo' : 'Modificar gasto completo';
             editBtn.onclick = () => this.annualCellStartEdit();
         }
         const deleteBtn = document.getElementById('annualCellDeleteBtn');
@@ -7872,20 +7930,205 @@ class FinanzasApp {
         const select = document.getElementById('annualCellSelect');
         const noteInput = document.getElementById('annualCellNoteInput');
         if (!ctx || !select || !noteInput) return;
-        const id = parseInt(select.value, 10);
-        const tx = this.state.transactions.find(t => t.id === id) || ctx.txs.find(t => t.id === id);
+        const tx = this.state.transactions.find(t => String(t.id) === String(select.value))
+            || ctx.txs.find(t => String(t.id) === String(select.value));
         if (!tx) {
             this.showToast('Movimiento no encontrado', 'error');
             return;
         }
         const updated = { ...tx, description: noteInput.value.trim() };
         await this.db.update('transactions', updated);
-        const idx = this.state.transactions.findIndex(t => t.id === id);
+        const idx = this.state.transactions.findIndex(t => String(t.id) === String(tx.id));
         if (idx >= 0) this.state.transactions[idx] = updated;
         this.closeAnnualCellModal();
         await this.refreshCurrentView();
         this.showToast('Nota actualizada', 'success');
         this.notifyDriveDataChanged();
+    }
+
+    annualCellMatchCategoryLine(t, ctx) {
+        if (!t || t.isClosingAdjustment || t.isTransfer) return false;
+        if (ctx.cellType === 'income') {
+            return t.type === 'income' && (t.category || 'sin_categoria') === ctx.lineId;
+        }
+        return t.type === 'expense' && t.category === ctx.groupId && (t.subcategory || '_sin_partida') === ctx.lineId;
+    }
+
+    annualCellStartAmountEdit() {
+        const ctx = this._annualCellContext;
+        if (!ctx?.txs?.length) return;
+        this.annualCellPopulateSelect();
+        document.getElementById('annualCellNoteEdit')?.classList.add('hidden');
+        const amountEdit = document.getElementById('annualCellAmountEdit');
+        const amountInput = document.getElementById('annualCellAmountInput');
+        const scopeSelect = document.getElementById('annualCellAmountScope');
+        const scopeHint = document.getElementById('annualCellAmountScopeHint');
+        const select = document.getElementById('annualCellSelect');
+        const openRecBtn = document.getElementById('annualCellOpenRecBtn');
+        if (!amountEdit || !amountInput || !scopeSelect || !select) return;
+
+        const updateScopeOptions = () => {
+            const tx = ctx.txs.find(t => String(t.id) === String(select.value)) || ctx.txs[0];
+            amountInput.value = tx?.amount != null ? String(tx.amount) : '';
+
+            const seriesOpt = scopeSelect.querySelector('option[value="series_from_month"]');
+            const hasSeries = !!tx?.recurrenceId;
+            if (seriesOpt) {
+                seriesOpt.hidden = !hasSeries;
+                seriesOpt.disabled = !hasSeries;
+            }
+            if (openRecBtn) {
+                openRecBtn.classList.toggle('hidden', !hasSeries);
+            }
+
+            const forwardMatches = (this.state.transactions || []).filter((t) => {
+                if (!this.annualCellMatchCategoryLine(t, ctx)) return false;
+                const p = this.getLocalDateParts(t.date);
+                return p.year === ctx.year && p.monthIndex >= ctx.monthIndex;
+            });
+
+            if (hasSeries) {
+                scopeSelect.value = 'series_from_month';
+            } else if (forwardMatches.length > 1) {
+                scopeSelect.value = 'year_forward_update';
+            } else {
+                scopeSelect.value = 'only_this';
+            }
+            updateHint();
+        };
+
+        const updateHint = () => {
+            if (!scopeHint) return;
+            const tx = ctx.txs.find(t => String(t.id) === String(select.value)) || ctx.txs[0];
+            const scope = scopeSelect.value;
+            const monthYm = `${ctx.year}-${String(ctx.monthIndex + 1).padStart(2, '0')}`;
+            if (scope === 'only_this') {
+                scopeHint.textContent = `Modifica únicamente el apunte seleccionado en ${ctx.monthName} ${ctx.year}.`;
+            } else if (scope === 'series_from_month' && tx?.recurrenceId) {
+                const count = (this.state.transactions || []).filter(
+                    t => t.recurrenceId === tx.recurrenceId && !t.isTransfer && this.db.toLocalDateStr(t.date).slice(0, 7) >= monthYm
+                ).length;
+                scopeHint.textContent = `Actualiza ${count} cuota(s) de la serie desde ${monthYm} en adelante.`;
+            } else if (scope === 'year_forward_update') {
+                const count = (this.state.transactions || []).filter((t) => {
+                    if (!this.annualCellMatchCategoryLine(t, ctx)) return false;
+                    const p = this.getLocalDateParts(t.date);
+                    return p.year === ctx.year && p.monthIndex >= ctx.monthIndex;
+                }).length;
+                scopeHint.textContent = `Actualiza los ${count} apuntes existentes de esta partida entre ${ctx.monthName} y diciembre ${ctx.year}.`;
+            } else {
+                const remainingMonths = 12 - ctx.monthIndex;
+                scopeHint.textContent = `Fija el nuevo importe en los ${remainingMonths} meses (${ctx.monthName}–dic ${ctx.year}), creando los meses vacíos.`;
+            }
+        };
+
+        amountEdit.classList.remove('hidden');
+        select.onchange = updateScopeOptions;
+        scopeSelect.onchange = updateHint;
+        updateScopeOptions();
+        amountInput.focus();
+    }
+
+    async annualCellSaveAmount() {
+        const ctx = this._annualCellContext;
+        const select = document.getElementById('annualCellSelect');
+        const amountInput = document.getElementById('annualCellAmountInput');
+        const scopeSelect = document.getElementById('annualCellAmountScope');
+        if (!ctx || !select || !amountInput || !scopeSelect) return;
+
+        const rawVal = parseFloat(amountInput.value);
+        if (!Number.isFinite(rawVal) || rawVal <= 0) {
+            this.showToast('Introduce un importe válido mayor que 0', 'error');
+            amountInput.focus();
+            return;
+        }
+        const rounded = Math.round(rawVal * 100) / 100;
+
+        const tx = this.state.transactions.find(t => String(t.id) === String(select.value))
+            || ctx.txs.find(t => String(t.id) === String(select.value));
+        if (!tx) {
+            this.showToast('Movimiento no encontrado', 'error');
+            return;
+        }
+
+        const scope = scopeSelect.value;
+        const monthYm = `${ctx.year}-${String(ctx.monthIndex + 1).padStart(2, '0')}`;
+
+        if (scope === 'series_from_month' && tx.recurrenceId) {
+            const count = await this.updateRecurringSeriesAmount(tx.recurrenceId, {
+                fromMonth: monthYm,
+                scope: 'from_month',
+                newAmount: rounded,
+                silent: true
+            });
+            this.closeAnnualCellModal();
+            await this.refreshCurrentView();
+            this.notifyDriveDataChanged();
+            this.showToast(`Serie actualizada desde ${ctx.monthName} (${count} cuota(s) a ${this.formatCurrency(rounded)})`, 'success');
+            return;
+        }
+
+        if (scope === 'only_this') {
+            const updated = { ...tx, amount: rounded };
+            await this.db.update('transactions', updated);
+            const idx = this.state.transactions.findIndex(t => String(t.id) === String(tx.id));
+            if (idx >= 0) this.state.transactions[idx] = updated;
+            this.closeAnnualCellModal();
+            await this.refreshCurrentView();
+            this.notifyDriveDataChanged();
+            this.showToast(`Importe actualizado a ${this.formatCurrency(rounded)}`, 'success');
+            return;
+        }
+
+        // year_forward_update or year_forward_fill
+        let updatedCount = 0;
+        let createdCount = 0;
+        const monthsWithEntries = new Set();
+
+        for (let i = 0; i < this.state.transactions.length; i++) {
+            const t = this.state.transactions[i];
+            if (!this.annualCellMatchCategoryLine(t, ctx)) continue;
+            const p = this.getLocalDateParts(t.date);
+            if (p.year === ctx.year && p.monthIndex >= ctx.monthIndex) {
+                monthsWithEntries.add(p.monthIndex);
+                const nextTx = { ...t, amount: rounded };
+                await this.db.update('transactions', nextTx);
+                this.state.transactions[i] = nextTx;
+                updatedCount++;
+            }
+        }
+
+        if (scope === 'year_forward_fill') {
+            const baseDay = this.getLocalDateParts(tx.date).day || 15;
+            for (let m = ctx.monthIndex; m < 12; m++) {
+                if (monthsWithEntries.has(m)) continue;
+                const maxDay = new Date(ctx.year, m + 1, 0).getDate();
+                const day = Math.min(baseDay, maxDay);
+                const dateStr = `${ctx.year}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cloned = {
+                    ...tx,
+                    date: dateStr,
+                    amount: rounded,
+                    recurring: false,
+                    recurrenceId: null,
+                    recurrenceIndex: 0,
+                    timestamp: new Date().toISOString()
+                };
+                delete cloned.id;
+                const newId = await this.db.add('transactions', cloned);
+                cloned.id = newId;
+                this.state.transactions.push(cloned);
+                createdCount++;
+            }
+        }
+
+        this.closeAnnualCellModal();
+        await this.refreshCurrentView();
+        this.notifyDriveDataChanged();
+        const msg = createdCount > 0
+            ? `Actualizados ${updatedCount} apuntes y creados ${createdCount} meses hasta diciembre (${this.formatCurrency(rounded)})`
+            : `Actualizados ${updatedCount} apunte(s) desde ${ctx.monthName} a ${this.formatCurrency(rounded)}`;
+        this.showToast(msg, 'success');
     }
 
     async loadRecentTransactions() {
@@ -9108,10 +9351,9 @@ class FinanzasApp {
         if (!row || !input) return;
 
         const tipo = document.querySelector('input[name="tipoMovimiento"]:checked')?.value || 'gasto';
-        let suggestion = '';
-        if (tipo === 'gasto') {
-            suggestion = (document.getElementById('movimientoDescripcionGasto')?.value || '').trim();
-            if (!suggestion) {
+        let suggestion = (document.getElementById('movimientoObservaciones')?.value || '').trim();
+        if (!suggestion) {
+            if (tipo === 'gasto') {
                 const subSel = document.getElementById('movimientoSubcategoria');
                 const subText = subSel?.selectedOptions?.[0]?.textContent;
                 if (subSel?.value && subText) suggestion = subText;
@@ -9119,15 +9361,12 @@ class FinanzasApp {
                     const catSel = document.getElementById('movimientoCategoria');
                     if (catSel?.value) suggestion = catSel.selectedOptions?.[0]?.textContent || '';
                 }
-            }
-        } else if (tipo === 'ingreso') {
-            suggestion = (document.getElementById('movimientoDescripcion')?.value || '').trim();
-            if (!suggestion) {
+            } else if (tipo === 'ingreso') {
                 const incSel = document.getElementById('movimientoTipoIngreso');
                 if (incSel?.value) suggestion = incSel.selectedOptions?.[0]?.textContent || '';
+            } else {
+                suggestion = 'Transferencia habitual';
             }
-        } else {
-            suggestion = (document.getElementById('movimientoObservaciones')?.value || '').trim() || 'Transferencia habitual';
         }
 
         row.classList.remove('hidden');
@@ -9168,7 +9407,7 @@ class FinanzasApp {
             jointFunding: 'mine',
             category: '',
             subcategory: '',
-            description: '',
+            description: note,
             note,
             sharedWithPartner: false,
             partnerSharePercent: null
@@ -9178,7 +9417,6 @@ class FinanzasApp {
             tpl.accountId = document.getElementById('movimientoCuenta')?.value || null;
             tpl.category = document.getElementById('movimientoCategoria')?.value || '';
             tpl.subcategory = document.getElementById('movimientoSubcategoria')?.value || '';
-            tpl.description = (document.getElementById('movimientoDescripcionGasto')?.value || '').trim();
             tpl.sharedWithPartner = !!document.getElementById('movimientoGastoPareja')?.checked;
             const pct = parseFloat(document.getElementById('movimientoParejaPct')?.value);
             tpl.partnerSharePercent = tpl.sharedWithPartner && Number.isFinite(pct) ? pct : null;
@@ -9189,7 +9427,6 @@ class FinanzasApp {
         } else if (tipo === 'ingreso') {
             tpl.accountId = document.getElementById('movimientoCuenta')?.value || null;
             tpl.category = document.getElementById('movimientoTipoIngreso')?.value || '';
-            tpl.description = (document.getElementById('movimientoDescripcion')?.value || '').trim();
             if (!tpl.category && !tpl.amount && !tpl.description) {
                 this.showToast('Selecciona tipo de ingreso o importe antes de guardar', 'warning');
                 return;
@@ -9241,7 +9478,7 @@ class FinanzasApp {
             }
 
             const noteEl = document.getElementById('movimientoObservaciones');
-            if (noteEl) noteEl.value = tpl.note || '';
+            if (noteEl) noteEl.value = tpl.description || tpl.note || '';
 
             const hasAccount = (accId) => accId != null && accId !== '' && (this.state.accounts || []).some(a => String(a.id) === String(accId));
 
@@ -9266,8 +9503,6 @@ class FinanzasApp {
                     await this.updateSubcategorySelector('movimientoSubcategoria', tpl.category || '', 'expense');
                     const subEl = document.getElementById('movimientoSubcategoria');
                     if (subEl && tpl.subcategory) subEl.value = tpl.subcategory;
-                    const descGastoEl = document.getElementById('movimientoDescripcionGasto');
-                    if (descGastoEl) descGastoEl.value = tpl.description || '';
 
                     const parejaCb = document.getElementById('movimientoGastoPareja');
                     const parejaWrap = document.getElementById('movimientoParejaPctWrap');
@@ -9284,8 +9519,6 @@ class FinanzasApp {
                 } else {
                     const incEl = document.getElementById('movimientoTipoIngreso');
                     if (incEl) incEl.value = tpl.category || '';
-                    const descEl = document.getElementById('movimientoDescripcion');
-                    if (descEl) descEl.value = tpl.description || '';
                     this.renderRegistroIncomePicker();
                 }
                 this.syncRegistroPickerSelection();
@@ -11860,9 +12093,8 @@ class FinanzasApp {
             this.renderRecurrentesModal();
         });
 
-        // 5.5 Simulador "¿Qué pasa si...?" en Renta y Nómina
+        // 5.5 Simulador "¿Qué pasa si...?" en Declaración
         document.getElementById('openTaxSimulatorBtn')?.addEventListener('click', () => this.openSimulatorModal('declaracion'));
-        document.getElementById('openPayrollSimulatorBtn')?.addEventListener('click', () => this.openSimulatorModal('nominas'));
         document.getElementById('simulatorCloseBtn')?.addEventListener('click', () => this.closeSimulatorModal());
         document.getElementById('simDiscardBtn')?.addEventListener('click', () => this.closeSimulatorModal());
         document.getElementById('simulatorModal')?.addEventListener('click', (e) => {
@@ -12625,9 +12857,43 @@ class FinanzasApp {
                 ? 'Transferencia recurrente'
                 : `${cat?.name || ''}${sub ? ` · ${sub.name}` : ''} · ${accMap.get(String(sample.accountId))?.name || 'Sin cuenta'}`;
 
+            const allLogicalItems = [...sortedActive, ...sortedPaused].sort((a, b) =>
+                this.db.toLocalDateStr(a.date).localeCompare(this.db.toLocalDateStr(b.date))
+            );
+            const monthOptionsMap = new Map();
+            allLogicalItems.forEach((item) => {
+                const dStr = this.db.toLocalDateStr(item.date);
+                const ym = dStr.slice(0, 7);
+                if (!ym || ym.length < 7) return;
+                const amt = isTransfer ? (Number(item.userAmount ?? item.amount) || 0) : (Number(item.amount) || 0);
+                if (!monthOptionsMap.has(ym)) {
+                    const [yy, mm] = ym.split('-').map(Number);
+                    const mDate = new Date(yy, (mm || 1) - 1, 1);
+                    const label = mDate.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+                    monthOptionsMap.set(ym, { ym, label, amount: amt });
+                }
+            });
+            const monthOptions = Array.from(monthOptionsMap.values());
+            const defaultFromMonth = (futureItems[0]
+                ? this.db.toLocalDateStr(futureItems[0].date).slice(0, 7)
+                : (monthOptions[monthOptions.length - 1]?.ym || todayStr.slice(0, 7)));
+            const lastItem = allLogicalItems[allLogicalItems.length - 1] || sample;
+            const lastOccurrenceDate = lastItem ? this.db.toLocalDateStr(lastItem.date) : todayStr;
+            const maxRecurrenceIndex = allLogicalItems.reduce(
+                (mx, item, idx) => Math.max(mx, Number.isFinite(Number(item.recurrenceIndex)) ? Number(item.recurrenceIndex) : idx),
+                Math.max(0, allLogicalItems.length - 1)
+            );
+
             seriesList.push({
                 recurrenceId: recId,
                 sample,
+                lastItem,
+                allLogicalItems,
+                monthOptions,
+                defaultFromMonth,
+                lastOccurrenceDate,
+                maxRecurrenceIndex,
+                totalOccurrences: allLogicalItems.length,
                 type,
                 isTransfer,
                 title,
@@ -12642,9 +12908,7 @@ class FinanzasApp {
                 pastCount: pastItems.length,
                 futureCount: futureItems.length,
                 nextDate: futureItems[0] ? this.db.toLocalDateStr(futureItems[0].date) : null,
-                lastDate: (futureItems[futureItems.length - 1] || pastItems[pastItems.length - 1])
-                    ? this.db.toLocalDateStr((futureItems[futureItems.length - 1] || pastItems[pastItems.length - 1]).date)
-                    : null,
+                lastDate: lastOccurrenceDate,
                 isPaused,
                 isFinished,
                 status: isPaused ? 'paused' : (isFinished ? 'finished' : 'active')
@@ -12660,13 +12924,19 @@ class FinanzasApp {
         return { seriesList, todayStr };
     }
 
-    async openRecurrentesModal() {
+    async openRecurrentesModal(focusRecurrenceId = null) {
         const modal = document.getElementById('recurrentesModal');
         if (!modal) return;
         if (!this._expenseCategoriesCache?.length || !this._incomeCategoriesCache?.length) {
             await this.updateCategorySelectors();
         }
-        this._recurrentesEditingId = null;
+        this._recurrentesEditingId = focusRecurrenceId || null;
+        this._recurrentesExtendingId = null;
+        if (focusRecurrenceId) {
+            const { seriesList } = this.collectRecurringSeries();
+            const found = seriesList.find(s => s.recurrenceId === focusRecurrenceId);
+            if (found?.isFinished) this.recurrentesFilter = 'all';
+        }
         modal.classList.remove('hidden');
         this.renderRecurrentesModal();
         if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -12675,6 +12945,7 @@ class FinanzasApp {
     closeRecurrentesModal() {
         document.getElementById('recurrentesModal')?.classList.add('hidden');
         this._recurrentesEditingId = null;
+        this._recurrentesExtendingId = null;
     }
 
     renderRecurrentesModal() {
@@ -12731,6 +13002,15 @@ class FinanzasApp {
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : (s.type === 'transfer' ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400');
             const isEditing = this._recurrentesEditingId === s.recurrenceId;
+            const isExtending = this._recurrentesExtendingId === s.recurrenceId;
+
+            const monthSelectHtml = s.monthOptions.map((m) => `
+                <option value="${this.escapeHtml(m.ym)}" ${m.ym === s.defaultFromMonth ? 'selected' : ''}>
+                    ${this.escapeHtml(m.label)} (${this.formatCurrency(m.amount)})
+                </option>
+            `).join('');
+
+            const nextSuggestedTotal = Math.min(240, s.totalOccurrences + 12);
 
             return `
                 <div class="border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-950/40 space-y-3">
@@ -12741,7 +13021,7 @@ class FinanzasApp {
                                 <p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">${this.escapeHtml(s.title)}</p>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${this.escapeHtml(s.subtitle)}</p>
                                 <p class="text-[11px] font-mono tabular-nums mt-1 ${statusTone}">
-                                    ${this.escapeHtml(s.frequencyLabel)} · ${this.escapeHtml(statusText)} · ${s.pastCount} pasadas / ${s.futureCount} futuras
+                                    ${this.escapeHtml(s.frequencyLabel)} · ${this.escapeHtml(statusText)} · ${s.totalOccurrences} cuotas (${s.pastCount} pasadas / ${s.futureCount} futuras)
                                 </p>
                             </div>
                         </div>
@@ -12754,28 +13034,69 @@ class FinanzasApp {
                     </div>
 
                     ${isEditing ? `
-                        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300" for="recEditAmountInput">Nuevo importe futuro (€):</label>
-                            <input type="number" step="0.01" min="0.01" id="recEditAmountInput" value="${s.rawEditAmount}" class="w-32 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
-                            <button type="button" class="rec-save-amount-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-blue-700" data-rec-id="${this.escapeHtml(s.recurrenceId)}">Guardar</button>
-                            <button type="button" class="rec-cancel-amount-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recEditFromMonth">Mes de referencia</label>
+                                <select id="recEditFromMonth" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">${monthSelectHtml}</select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recEditScope">Alcance</label>
+                                <select id="recEditScope" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
+                                    <option value="from_month" selected>Desde ese mes en adelante</option>
+                                    <option value="only_month">Solo ese mes</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recEditAmountInput">Nuevo importe (€)</label>
+                                <input type="number" step="0.01" min="0.01" id="recEditAmountInput" value="${s.rawEditAmount}" class="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
+                            </div>
+                            <div class="sm:col-span-12 flex flex-wrap justify-end gap-2 pt-1">
+                                <button type="button" class="rec-cancel-amount-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
+                                <button type="button" class="rec-save-amount-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-blue-700" data-rec-id="${this.escapeHtml(s.recurrenceId)}">Aplicar importe</button>
+                            </div>
                         </div>
-                    ` : (!s.isFinished ? `
+                    ` : isExtending ? `
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                            <div class="flex flex-wrap items-end justify-between gap-2.5">
+                                <div class="flex flex-wrap items-end gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recExtendTargetCount">Total de cuotas (actual: ${s.totalOccurrences})</label>
+                                        <input type="number" step="1" min="${s.totalOccurrences + 1}" max="240" id="recExtendTargetCount" value="${nextSuggestedTotal}" class="w-28 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" class="rec-extend-preset-btn px-2.5 py-1.5 text-[11px] font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-target="${Math.min(240, s.totalOccurrences + 6)}">+6 (${Math.min(240, s.totalOccurrences + 6)})</button>
+                                        <button type="button" class="rec-extend-preset-btn px-2.5 py-1.5 text-[11px] font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-target="${Math.min(240, s.totalOccurrences + 12)}">+12 (${Math.min(240, s.totalOccurrences + 12)})</button>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 ml-auto">
+                                    <button type="button" class="rec-cancel-extend-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
+                                    <button type="button" class="rec-save-extend-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-blue-700" data-rec-id="${this.escapeHtml(s.recurrenceId)}">Ampliar serie</button>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Genera cuotas adicionales a partir de la última (${s.lastOccurrenceDate}) manteniendo el importe de ${this.formatCurrency(s.rawEditAmount)}.</p>
+                        </div>
+                    ` : `
                         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                             <button type="button" class="rec-edit-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                <span>Editar futuras</span>
+                                <span>Editar importe</span>
                             </button>
-                            <button type="button" class="rec-pause-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
-                                <i data-lucide="${s.isPaused ? 'play' : 'pause'}" class="w-3.5 h-3.5"></i>
-                                <span>${s.isPaused ? 'Reanudar' : 'Pausar'}</span>
+                            <button type="button" class="rec-extend-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                                <span>Ampliar (${s.totalOccurrences})</span>
                             </button>
-                            <button type="button" class="rec-end-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
-                                <i data-lucide="square-x" class="w-3.5 h-3.5"></i>
-                                <span>Finalizar serie</span>
-                            </button>
+                            ${!s.isFinished ? `
+                                <button type="button" class="rec-pause-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                    <i data-lucide="${s.isPaused ? 'play' : 'pause'}" class="w-3.5 h-3.5"></i>
+                                    <span>${s.isPaused ? 'Reanudar' : 'Pausar'}</span>
+                                </button>
+                                <button type="button" class="rec-end-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                    <i data-lucide="square-x" class="w-3.5 h-3.5"></i>
+                                    <span>Finalizar serie</span>
+                                </button>
+                            ` : ''}
                         </div>
-                    ` : '')}
+                    `}
                 </div>
             `;
         }).join('');
@@ -12783,6 +13104,7 @@ class FinanzasApp {
         body.querySelectorAll('.rec-edit-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 this._recurrentesEditingId = btn.dataset.recId;
+                this._recurrentesExtendingId = null;
                 this.renderRecurrentesModal();
                 document.getElementById('recEditAmountInput')?.focus();
             });
@@ -12795,8 +13117,36 @@ class FinanzasApp {
         });
         body.querySelectorAll('.rec-save-amount-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const val = parseFloat(document.getElementById('recEditAmountInput')?.value);
-                this.updateRecurringFutureAmount(btn.dataset.recId, val);
+                const newAmount = parseFloat(document.getElementById('recEditAmountInput')?.value);
+                const fromMonth = document.getElementById('recEditFromMonth')?.value;
+                const scope = document.getElementById('recEditScope')?.value || 'from_month';
+                this.updateRecurringSeriesAmount(btn.dataset.recId, { fromMonth, scope, newAmount });
+            });
+        });
+        body.querySelectorAll('.rec-extend-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                this._recurrentesExtendingId = btn.dataset.recId;
+                this._recurrentesEditingId = null;
+                this.renderRecurrentesModal();
+                document.getElementById('recExtendTargetCount')?.focus();
+            });
+        });
+        body.querySelectorAll('.rec-cancel-extend-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                this._recurrentesExtendingId = null;
+                this.renderRecurrentesModal();
+            });
+        });
+        body.querySelectorAll('.rec-extend-preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const inp = document.getElementById('recExtendTargetCount');
+                if (inp && btn.dataset.target) inp.value = btn.dataset.target;
+            });
+        });
+        body.querySelectorAll('.rec-save-extend-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetCount = parseInt(document.getElementById('recExtendTargetCount')?.value, 10);
+                this.extendRecurringSeries(btn.dataset.recId, targetCount);
             });
         });
         body.querySelectorAll('.rec-pause-btn').forEach((btn) => {
@@ -12858,11 +13208,24 @@ class FinanzasApp {
     }
 
     async updateRecurringFutureAmount(recurrenceId, newAmount) {
+        const todayYm = this.db.toLocalDateStr(new Date()).slice(0, 7);
+        return this.updateRecurringSeriesAmount(recurrenceId, {
+            fromMonth: todayYm,
+            scope: 'from_month',
+            newAmount
+        });
+    }
+
+    async updateRecurringSeriesAmount(recurrenceId, { fromMonth, scope = 'from_month', newAmount, silent = false } = {}) {
         if (!recurrenceId || !Number.isFinite(newAmount) || newAmount <= 0) {
-            this.showToast('Introduce un importe futuro válido mayor que 0', 'error');
-            return;
+            if (!silent) this.showToast('Introduce un importe válido mayor que 0', 'error');
+            return 0;
         }
-        const todayStr = this.db.toLocalDateStr(new Date());
+        const targetYm = fromMonth || this.db.toLocalDateStr(new Date()).slice(0, 7);
+        const matchesMonth = (dateVal) => {
+            const ym = this.db.toLocalDateStr(dateVal).slice(0, 7);
+            return scope === 'only_month' ? ym === targetYm : ym >= targetYm;
+        };
         const rounded = Math.round(newAmount * 100) / 100;
         const pausedMap = { ...this.getPausedRecurrenceMap() };
         let updatedCount = 0;
@@ -12873,7 +13236,8 @@ class FinanzasApp {
             }
             const fromAcc = this.state.accounts.find(a => String(a.id) === String(item.fromAccountId));
             const toAcc = this.state.accounts.find(a => String(a.id) === String(item.toAccountId));
-            const calc = this.computeTransferAmounts(fromAcc, toAcc, rounded);
+            const jf = item.jointFunding || (item.transferMode === 'to_joint' ? 'shared' : 'mine');
+            const calc = this.computeTransferAmounts(fromAcc, toAcc, rounded, { jointFunding: jf });
             return {
                 ...item,
                 userAmount: calc.userAmount,
@@ -12886,7 +13250,7 @@ class FinanzasApp {
 
         for (let i = 0; i < this.state.transactions.length; i++) {
             const t = this.state.transactions[i];
-            if (t.recurrenceId === recurrenceId && this.db.toLocalDateStr(t.date) > todayStr) {
+            if (t.recurrenceId === recurrenceId && matchesMonth(t.date)) {
                 const nextTx = updateItemAmount(t);
                 await this.db.update('transactions', nextTx);
                 this.state.transactions[i] = nextTx;
@@ -12895,21 +13259,106 @@ class FinanzasApp {
         }
 
         if (pausedMap[recurrenceId] && Array.isArray(pausedMap[recurrenceId].items)) {
+            let touchedPaused = false;
             pausedMap[recurrenceId] = {
                 ...pausedMap[recurrenceId],
                 items: pausedMap[recurrenceId].items.map((item) => {
+                    if (!matchesMonth(item.date)) return item;
+                    touchedPaused = true;
                     updatedCount++;
                     return updateItemAmount(item);
                 })
             };
-            await this.savePausedRecurrenceMap(pausedMap);
+            if (touchedPaused) await this.savePausedRecurrenceMap(pausedMap);
         }
 
-        this._recurrentesEditingId = null;
+        if (!silent) {
+            this._recurrentesEditingId = null;
+            this.renderRecurrentesModal();
+            await this.refreshCurrentView();
+            this.notifyDriveDataChanged();
+            const labelScope = scope === 'only_month' ? `en ${targetYm}` : `desde ${targetYm}`;
+            this.showToast(`Actualizadas ${updatedCount} cuota(s) ${labelScope} a ${this.formatCurrency(rounded)}`, 'success');
+        }
+        return updatedCount;
+    }
+
+    async extendRecurringSeries(recurrenceId, targetTotalCount) {
+        if (!recurrenceId) return 0;
+        const { seriesList } = this.collectRecurringSeries();
+        const series = seriesList.find(s => s.recurrenceId === recurrenceId);
+        if (!series) {
+            this.showToast('Serie no encontrada', 'error');
+            return 0;
+        }
+        if (series.isPaused) {
+            this.showToast('Reanuda la serie antes de ampliar nuevas cuotas', 'warning');
+            return 0;
+        }
+        if (!Number.isFinite(targetTotalCount) || targetTotalCount <= series.totalOccurrences) {
+            this.showToast(`El total debe ser mayor que las ${series.totalOccurrences} cuotas actuales`, 'error');
+            return 0;
+        }
+
+        const safeTarget = Math.min(240, Math.round(targetTotalCount));
+        const toAdd = safeTarget - series.totalOccurrences;
+        const template = series.lastItem;
+        const freq = template.recurrenceFrequency || series.frequency || 'monthly';
+        const baseDate = series.lastOccurrenceDate;
+        const startIdx = series.maxRecurrenceIndex + 1;
+
+        for (let i = 0; i < this.state.transactions.length; i++) {
+            const t = this.state.transactions[i];
+            if (t.recurrenceId === recurrenceId) {
+                const updated = { ...t, recurring: true, recurrenceCount: safeTarget };
+                await this.db.update('transactions', updated);
+                this.state.transactions[i] = updated;
+            }
+        }
+
+        if (template.isTransfer) {
+            const jf = template.jointFunding || (template.transferMode === 'to_joint' ? 'shared' : 'mine');
+            for (let k = 1; k <= toAdd; k++) {
+                await this.createTransferPair({
+                    fromId: template.fromAccountId,
+                    toId: template.toAccountId,
+                    userAmount: Number(template.userAmount ?? template.amount) || 0,
+                    date: this.addRecurrencePeriod(baseDate, freq, k),
+                    description: template.description || '',
+                    transferId: this.generateTransferId(),
+                    recurring: true,
+                    recurrenceFrequency: freq,
+                    recurrenceCount: safeTarget,
+                    recurrenceId,
+                    recurrenceIndex: startIdx + (k - 1),
+                    jointFunding: jf
+                });
+            }
+        } else {
+            for (let k = 1; k <= toAdd; k++) {
+                const nextTx = {
+                    ...template,
+                    date: this.addRecurrencePeriod(baseDate, freq, k),
+                    recurring: true,
+                    recurrenceFrequency: freq,
+                    recurrenceCount: safeTarget,
+                    recurrenceId,
+                    recurrenceIndex: startIdx + (k - 1),
+                    timestamp: new Date().toISOString()
+                };
+                delete nextTx.id;
+                const newId = await this.db.add('transactions', nextTx);
+                nextTx.id = newId;
+                this.state.transactions.push(nextTx);
+            }
+        }
+
+        this._recurrentesExtendingId = null;
         this.renderRecurrentesModal();
         await this.refreshCurrentView();
         this.notifyDriveDataChanged();
-        this.showToast(`Actualizadas ${updatedCount} cuotas futuras a ${this.formatCurrency(rounded)}`, 'success');
+        this.showToast(`Serie ampliada a ${safeTarget} cuotas (+${toAdd} nuevas)`, 'success');
+        return toAdd;
     }
 
     async finalizeRecurringSeries(recurrenceId) {
@@ -13173,11 +13622,10 @@ class FinanzasApp {
 
         const hintEl = document.getElementById('simulatorSourceHint');
         if (hintEl) {
-            const originLabel = source === 'nominas' ? 'Abierto desde Nóminas' : 'Abierto desde Declaración';
             const payrollInfo = baseline.calculatedPayrolls.length > 0 && !baseline.usingManualWork
                 ? `${baseline.calculatedPayrolls.length} nóminas calculadas`
                 : (baseline.usingManualWork ? 'datos manuales de trabajo' : 'estimación base del año');
-            hintEl.textContent = `${originLabel} (${payrollInfo}). Simulación en memoria: nada se guarda hasta pulsar Aplicar.`;
+            hintEl.textContent = `Simulación sobre tu Declaración (${payrollInfo}). En memoria: nada se guarda hasta pulsar Aplicar.`;
         }
 
         this.resetSimulatorInputs();
@@ -13188,20 +13636,23 @@ class FinanzasApp {
     closeSimulatorModal() {
         document.getElementById('simulatorModal')?.classList.add('hidden');
         this._simBaseline = null;
+        this._simInitialIrpfStr = null;
     }
 
     resetSimulatorInputs() {
         const b = this._simBaseline;
         if (!b) return;
         const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        const irpfStr = b.baseAvgIrpfPct.toFixed(2);
+        this._simInitialIrpfStr = irpfStr;
         setVal('simSalaryDelta', '0');
-        setVal('simIrpfPct', b.baseAvgIrpfPct.toFixed(1));
+        setVal('simIrpfPct', irpfStr);
         setVal('simEpsvExtraDelta', '0');
         setVal('simViviendaExtraDelta', '0');
         setVal('simTributacionSelect', b.currentParams.tributacionConjunta ? 'conjunta' : 'individual');
 
         const irpfHint = document.getElementById('simIrpfBaselineHint');
-        if (irpfHint) irpfHint.textContent = `Base actual: ${b.baseAvgIrpfPct.toFixed(1)}%`;
+        if (irpfHint) irpfHint.textContent = `Base actual: ${irpfStr}%`;
 
         this.recomputeSimulatorResults();
     }
@@ -13219,8 +13670,13 @@ class FinanzasApp {
         };
 
         const salaryDelta = numVal('simSalaryDelta', 0);
-        const simIrpfPct = Math.max(0, Math.min(60, numVal('simIrpfPct', b.baseAvgIrpfPct)));
-        const irpfDelta = simIrpfPct - b.baseAvgIrpfPct;
+        const irpfInputEl = document.getElementById('simIrpfPct');
+        const rawIrpfVal = irpfInputEl ? String(irpfInputEl.value).trim() : '';
+        const isIrpfModified = rawIrpfVal !== '' && rawIrpfVal !== String(this._simInitialIrpfStr ?? '');
+        const simIrpfPct = isIrpfModified
+            ? Math.max(0, Math.min(60, numVal('simIrpfPct', b.baseAvgIrpfPct)))
+            : b.baseAvgIrpfPct;
+        const irpfDelta = isIrpfModified ? (simIrpfPct - b.baseAvgIrpfPct) : 0;
         const epsvExtraDelta = Math.max(0, numVal('simEpsvExtraDelta', 0));
         const viviendaExtraDelta = Math.max(0, numVal('simViviendaExtraDelta', 0));
         const simConjunta = document.getElementById('simTributacionSelect')?.value === 'conjunta';
@@ -13236,19 +13692,22 @@ class FinanzasApp {
         const simParams = {
             ...b.currentParams,
             tributacionConjunta: simConjunta,
-            personal: {
-                ...(b.currentParams.personal || {}),
-                viviendaHabitualImporte: (Number(b.currentParams.personal?.viviendaHabitualImporte ?? b.baseExpensesData.viviendaHabitual) || 0) + viviendaExtraDelta,
-                viviendaHabitualOption: viviendaExtraDelta > 0 && (!b.currentParams.personal?.viviendaHabitualOption || b.currentParams.personal.viviendaHabitualOption === 'No')
-                    ? 'General'
-                    : (b.currentParams.personal?.viviendaHabitualOption || 'No')
-            }
+            personal: viviendaExtraDelta > 0
+                ? {
+                    ...(b.currentParams.personal || {}),
+                    viviendaHabitualImporte: (Number(b.currentParams.personal?.viviendaHabitualImporte ?? b.baseExpensesData.viviendaHabitual) || 0) + viviendaExtraDelta,
+                    viviendaHabitualOption: (!b.currentParams.personal?.viviendaHabitualOption || b.currentParams.personal.viviendaHabitualOption === 'No')
+                        ? 'General'
+                        : b.currentParams.personal.viviendaHabitualOption
+                }
+                : { ...(b.currentParams.personal || {}) }
         };
 
         let simAnnualNeto = b.baseAnnualNeto;
+        const payrollChanged = Math.abs(salaryDelta) > 0.001 || Math.abs(irpfDelta) > 0.0001;
 
         if (!b.usingManualWork && b.calculatedPayrolls.length > 0) {
-            if (Math.abs(salaryDelta) > 0.001 || Math.abs(irpfDelta) > 0.001) {
+            if (payrollChanged) {
                 let accNeto = 0;
                 let accBaseIrpf = 0;
                 let accRet = 0;
@@ -13266,7 +13725,7 @@ class FinanzasApp {
                             clonedInputs.brutoMensualOverride = Math.max(0, parseFloat(clonedInputs.brutoMensualOverride) + (salaryDelta / pagas));
                         }
                     }
-                    if (Math.abs(irpfDelta) > 0.001) {
+                    if (Math.abs(irpfDelta) > 0.0001) {
                         clonedInputs.irpfPct = Math.max(0, Math.min(60, (Number(clonedInputs.irpfPct) || 0) + irpfDelta));
                     }
 
@@ -13302,16 +13761,14 @@ class FinanzasApp {
                 simIncome.epsvTrabajador = accEpsvTrab + extraTxEpsv;
                 simExpenses.gastosTrabajoSS = accSS;
             }
-        } else {
+        } else if (payrollChanged) {
             const nextBruto = Math.max(0, (Number(b.baseIncomeData.nominaBaseIRPF) || 0) + salaryDelta);
             const nextRet = nextBruto * (simIrpfPct / 100);
             simIncome.nominaBaseIRPF = nextBruto;
             simIncome.nomina = nextBruto;
             simIncome.retencionTrabajo = nextRet;
             simIncome.retenciones = nextRet;
-            if (Math.abs(salaryDelta) > 0.001 || Math.abs(irpfDelta) > 0.001) {
-                simAnnualNeto = Math.max(0, nextBruto - nextRet - (Number(simExpenses.gastosTrabajoSS) || 0));
-            }
+            simAnnualNeto = Math.max(0, nextBruto - nextRet - (Number(simExpenses.gastosTrabajoSS) || 0));
         }
 
         const simDecl = await this.taxEngine.calculateTaxDeclaration(simIncome, simExpenses, simParams, b.year);
@@ -13328,7 +13785,8 @@ class FinanzasApp {
         // Combined impact: positive = more money in user's pocket (higher net salary + lower tax cuotaLiquida)
         const netPayGain = simAnnualNeto - b.baseAnnualNeto;
         const taxQuotaReduction = (b.baseDeclaration.cuotaLiquida || 0) - (simDecl.cuotaLiquida || 0);
-        const combinedBenefit = netPayGain + taxQuotaReduction;
+        const rawCombined = netPayGain + taxQuotaReduction;
+        const combinedBenefit = Math.abs(rawCombined) < 0.005 ? 0 : rawCombined;
         const calloutEl = document.getElementById('simCombinedSavingsCallout');
         if (calloutEl) {
             const sign = combinedBenefit > 0 ? '+' : '';
