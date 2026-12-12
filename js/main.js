@@ -115,59 +115,82 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Configurar atajos de teclado
 function setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
-        // Ctrl/Cmd + S: Guardar
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        const keyLower = String(e.key || '').toLowerCase();
+        const tag = (e.target?.tagName || '').toUpperCase();
+        const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+            || e.target?.isContentEditable;
+
+        // Ctrl/Cmd + S: Guardar en la vista activa
+        if ((e.ctrlKey || e.metaKey) && keyLower === 's') {
             e.preventDefault();
             window.app.saveCurrentData?.();
+            return;
         }
         
-        // Ctrl/Cmd + N: Nuevo gasto/ingreso
-        if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+        // Ctrl/Cmd + N: Ir a Registro / enfocar importe
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'n') {
             e.preventDefault();
             if (window.app.currentView === 'registro') {
                 document.getElementById('movimientoImporte')?.focus();
+            } else {
+                window.app.showView?.('registro')?.then(() => {
+                    document.getElementById('movimientoImporte')?.focus();
+                });
             }
+            return;
+        }
+
+        // Ctrl/Cmd + Z: Deshacer última eliminación (no interferir con Ctrl+Z nativo dentro de campos de texto)
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && keyLower === 'z' && !isEditable) {
+            e.preventDefault();
+            window.app.undoLastAction?.();
+            return;
         }
         
         // Ctrl/Cmd + E: Exportar
-        if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'e') {
             e.preventDefault();
             window.app.exportData?.();
+            return;
         }
         
         // Ctrl/Cmd + I: Importar
-        if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'i') {
             e.preventDefault();
             window.app.importData?.();
+            return;
         }
         
         // F1: Ayuda
         if (e.key === 'F1') {
             e.preventDefault();
             showHelpModal();
+            return;
         }
         
-        // Escape: Cerrar modales
+        // Escape: Cerrar modales y hoja móvil
         if (e.key === 'Escape') {
-            const modals = document.querySelectorAll('.fixed[id$="Modal"]');
+            const rentaModal = document.getElementById('rentaAdjustModal');
+            if (rentaModal && !rentaModal.classList.contains('hidden')) {
+                window.app?.closeRentaAdjustModal?.();
+            }
+            const modals = document.querySelectorAll('.fixed[id$="Modal"], #mobileMoreSheet');
             modals.forEach(modal => {
                 if (!modal.classList.contains('hidden')) {
                     modal.classList.add('hidden');
                 }
             });
+            return;
         }
         
-        // Números 1-5: Navegación rápida (no interferir al escribir en campos)
-        if (e.key >= '1' && e.key <= '5' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            const tag = (e.target?.tagName || '').toUpperCase();
-            const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-                || e.target?.isContentEditable;
+        // Números 1-8: Navegación rápida (no interferir al escribir en campos)
+        if (e.key >= '1' && e.key <= '8' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             if (isEditable) return;
 
             const views = window.app.getNavigableViews({
                 mobile: window.matchMedia('(max-width: 767px)').matches
             });
-            const viewIndex = parseInt(e.key) - 1;
+            const viewIndex = parseInt(e.key, 10) - 1;
             if (views[viewIndex]) {
                 window.app.showView(views[viewIndex]);
             }
@@ -175,40 +198,77 @@ function setupKeyboardShortcuts() {
     });
 }
 
-// Configurar gestos táctiles
+// Configurar gestos táctiles con guardia anti-scroll horizontal y modales
 function setupTouchGestures() {
     let touchStartX = 0;
-    let touchEndX = 0;
+    let touchStartY = 0;
+    let touchStartTime = 0;
+    let touchAllowed = false;
+
+    const isSwipeBlocked = (target) => {
+        if (!target || typeof target.closest !== 'function') return true;
+        // No cambiar de vista si hay un modal o hoja inferior abierta
+        if (document.querySelector('.fixed[id$="Modal"]:not(.hidden), #mobileMoreSheet:not(.hidden)')) {
+            return true;
+        }
+        // Ignorar toques sobre campos interactivos, gráficos o zonas marcadas explícitamente
+        if (target.closest('input, textarea, select, canvas, [contenteditable="true"], [data-no-swipe="true"]')) {
+            return true;
+        }
+        // Proteger contenedores con scroll horizontal (tablas anchas, listas deslizables)
+        let node = target;
+        while (node && node !== document.body && node !== document.documentElement) {
+            if (node.scrollWidth > node.clientWidth + 4) {
+                const ox = window.getComputedStyle(node).overflowX;
+                if (ox === 'auto' || ox === 'scroll') {
+                    return true;
+                }
+            }
+            node = node.parentElement;
+        }
+        return false;
+    };
     
     document.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1 || isSwipeBlocked(e.target)) {
+            touchAllowed = false;
+            return;
+        }
+        touchAllowed = true;
         touchStartX = e.changedTouches[0].screenX;
-    });
+        touchStartY = e.changedTouches[0].screenY;
+        touchStartTime = Date.now();
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => {
+        touchAllowed = false;
+    }, { passive: true });
     
     document.addEventListener('touchend', (e) => {
-        touchEndX = e.changedTouches[0].screenX;
-        handleSwipe();
-    });
-    
-    function handleSwipe() {
-        const swipeThreshold = 50;
-        const diff = touchEndX - touchStartX;
-        
-        if (Math.abs(diff) < swipeThreshold) return;
-        
-        // En móvil no incluir Año (solo desktop); Nóminas/Declaración según configuración
+        if (!touchAllowed || !e.changedTouches || e.changedTouches.length !== 1) return;
+        touchAllowed = false;
+
+        const endX = e.changedTouches[0].screenX;
+        const endY = e.changedTouches[0].screenY;
+        const diffX = endX - touchStartX;
+        const diffY = endY - touchStartY;
+        const elapsed = Date.now() - touchStartTime;
+
+        // Exigir gesto rápido y claramente horizontal (evita falsos disparos al hacer scroll vertical/diagonal)
+        if (elapsed > 700 || Math.abs(diffX) < 70 || Math.abs(diffX) <= Math.abs(diffY) * 1.6) {
+            return;
+        }
+
         const views = window.app.getNavigableViews({ mobile: true });
         const currentViewIndex = views.indexOf(window.app.currentView);
-        
         if (currentViewIndex < 0) return;
 
-        if (diff > 0 && currentViewIndex > 0) {
-            // Swipe derecha - vista anterior
+        if (diffX > 0 && currentViewIndex > 0) {
             window.app.showView(views[currentViewIndex - 1]);
-        } else if (diff < 0 && currentViewIndex < views.length - 1) {
-            // Swipe izquierda - vista siguiente
+        } else if (diffX < 0 && currentViewIndex < views.length - 1) {
             window.app.showView(views[currentViewIndex + 1]);
         }
-    }
+    }, { passive: true });
 }
 
 // Mostrar modal de ayuda
@@ -218,36 +278,44 @@ function showHelpModal() {
             <div>
                 <h4 class="font-semibold mb-2 text-slate-900 dark:text-slate-100">Atajos de Teclado</h4>
                 <ul class="text-sm space-y-1.5 text-slate-600 dark:text-slate-300">
-                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+S</kbd> - Guardar datos</li>
-                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+N</kbd> - Nuevo registro</li>
-                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+E</kbd> - Exportar datos</li>
-                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+I</kbd> - Importar datos</li>
-                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">1-5</kbd> - Navegación rápida</li>
-                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Esc</kbd> - Cerrar modales</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+S</kbd> - Guardar en la vista actual</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+N</kbd> - Ir a Registro y enfocar importe</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+Z</kbd> - Deshacer última eliminación de movimiento</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+E</kbd> - Exportar copia de seguridad (JSON)</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Ctrl+I</kbd> - Importar copia de seguridad</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">1-8</kbd> - Navegación rápida entre vistas</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">F1</kbd> - Abrir esta ayuda</li>
+                    <li><kbd class="px-2 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">Esc</kbd> - Cerrar modales abiertos</li>
                 </ul>
             </div>
 
             <div>
-                <h4 class="font-semibold mb-2 text-slate-900 dark:text-slate-100">Gestos Táctiles</h4>
+                <h4 class="font-semibold mb-2 text-slate-900 dark:text-slate-100">Operaciones en casillas y CSV</h4>
                 <ul class="text-sm space-y-1 text-slate-600 dark:text-slate-300">
-                    <li>Swipe derecha - Vista anterior</li>
-                    <li>Swipe izquierda - Vista siguiente</li>
+                    <li>Activa <strong>Operaciones matemáticas en casillas</strong> en Configuración para escribir sumas, restas, multiplicaciones o paréntesis (<span class="font-mono text-xs">120+45,5*2</span>) con vista previa en vivo y cálculo al pulsar <kbd class="px-1.5 py-0.5 text-[11px] font-mono bg-slate-100 dark:bg-slate-800 rounded">Enter</kbd> o salir.</li>
+                    <li>Puedes exportar tablas directamente a CSV desde <strong>Mes</strong>, <strong>Año Fiscal</strong> y <strong>Cuentas</strong>.</li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="font-semibold mb-2 text-slate-900 dark:text-slate-100">Gestos Táctiles (Móvil)</h4>
+                <ul class="text-sm space-y-1 text-slate-600 dark:text-slate-300">
+                    <li>Deslizar izquierda / derecha - Cambiar entre vistas principales (protegido en tablas anchas y gráficos)</li>
                 </ul>
             </div>
 
             <div>
                 <h4 class="font-semibold mb-2 text-slate-900 dark:text-slate-100">Información</h4>
                 <p class="text-sm text-slate-600 dark:text-slate-300">
-                    Txanpon v1.0.0<br>
-                    Aplicación offline-first para gestión financiera personal<br>
-                    Todos los datos se almacenan localmente en tu dispositivo.
+                    Txanpon — Gestión financiera personal offline-first.<br>
+                    Todos tus datos se guardan en local en tu dispositivo.
                 </p>
             </div>
         </div>
     `;
 
     window.ui.createModal({
-        title: 'Ayuda',
+        title: 'Ayuda y atajos',
         content: helpContent,
         size: 'lg'
     });
@@ -265,7 +333,14 @@ window.utils = {
     
     // Formatear fecha
     formatDate: (dateString) => {
-        return new Date(dateString).toLocaleDateString('es-ES');
+        if (!dateString) return '';
+        const s = String(dateString).split('T')[0];
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+        if (m) {
+            return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).toLocaleDateString('es-ES');
+        }
+        const d = new Date(dateString);
+        return Number.isNaN(d.getTime()) ? String(dateString) : d.toLocaleDateString('es-ES');
     },
     
     // Formatear fecha y hora

@@ -120,6 +120,35 @@
         #anioTableBody tr:first-child td {
             border-bottom-color: rgba(255, 255, 255, 0.14);
         }
+        /* Crosshair hover sutil fila + columna en Año Fiscal y Hoja Anual de Nóminas */
+        #anioTableBody tr.table-row-hover > td:not(.sticky),
+        #nominasSheetWrap tbody tr.table-row-hover > td:not(.sticky) {
+            background-color: rgba(37, 99, 235, 0.055) !important;
+        }
+        .dark #anioTableBody tr.table-row-hover > td:not(.sticky),
+        .dark #nominasSheetWrap tbody tr.table-row-hover > td:not(.sticky) {
+            background-color: rgba(59, 130, 246, 0.11) !important;
+        }
+        #anioTableBody td.table-col-hover:not(.sticky),
+        #nominasSheetWrap tbody td.table-col-hover:not(.sticky),
+        #anioView thead th.table-col-hover,
+        #nominasSheetWrap thead th.table-col-hover {
+            background-color: rgba(37, 99, 235, 0.065) !important;
+        }
+        .dark #anioTableBody td.table-col-hover:not(.sticky),
+        .dark #nominasSheetWrap tbody td.table-col-hover:not(.sticky),
+        .dark #anioView thead th.table-col-hover,
+        .dark #nominasSheetWrap thead th.table-col-hover {
+            background-color: rgba(59, 130, 246, 0.14) !important;
+        }
+        #anioTableBody td.table-cell-hover,
+        #nominasSheetWrap tbody td.table-cell-hover {
+            box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.45);
+        }
+        .dark #anioTableBody td.table-cell-hover,
+        .dark #nominasSheetWrap tbody td.table-cell-hover {
+            box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.55);
+        }
 
         /* Print styles */
         @media print {
@@ -351,6 +380,10 @@
                     <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
                     <span>Mes</span>
                 </button>
+                <button type="button" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0" data-view="historial">
+                    <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+                    <span>Historial</span>
+                </button>
                 <button type="button" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0" data-view="anio">
                     <i data-lucide="table" class="w-4 h-4 shrink-0"></i>
                     <span>Año Fiscal</span>
@@ -410,9 +443,13 @@
                     <h1 id="activeViewTitle" class="font-display text-sm md:text-base font-semibold tracking-tight text-slate-800 dark:text-slate-100 truncate">Registro rápido</h1>
                 </div>
 
-                <div class="relative flex items-center gap-2 shrink-0">
+                <div class="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <label for="yearSelector" class="sr-only">Año fiscal</label>
-                    <select id="yearSelector" class="px-2.5 py-1.5 text-xs md:text-sm font-mono tabular-nums font-medium rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" title="Año fiscal"></select>
+                    <select id="yearSelector" class="px-2.5 py-1.5 text-xs md:text-sm font-mono tabular-nums font-medium rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[36px]" title="Año fiscal"></select>
+                    <button type="button" id="manageYearsBtn" class="px-2 py-1.5 min-h-[36px] rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0" title="Gestionar y clonar ejercicios fiscales">
+                        <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden sm:inline">Ejercicios</span>
+                    </button>
 
                     <button type="button" id="headerThemeBtn" class="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Cambiar tema">
                         <i data-lucide="moon" data-theme-icon class="w-4 h-4"></i>
@@ -436,6 +473,28 @@
                                 <div id="editingBanner" class="hidden mb-4 px-3.5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 flex items-center justify-between gap-2">
                                     <span id="editingBannerLabel" class="text-xs font-medium text-blue-700 dark:text-blue-300">Editando movimiento existente</span>
                                     <button type="button" id="cancelEditMovementBtn" class="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap">Cancelar edición</button>
+                                </div>
+
+                                <!-- Quick Movement Templates Bar -->
+                                <div id="registroQuickTemplatesBar" class="mb-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                                            <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
+                                            Plantillas rápidas
+                                        </span>
+                                        <button type="button" id="saveCurrentTemplateBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                            <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                                            <span>Guardar actual</span>
+                                        </button>
+                                    </div>
+                                    <div id="quickTemplatesList" class="flex flex-wrap gap-1.5 mt-2"></div>
+                                    <div id="quickTemplateSaveRow" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                        <input type="text" id="quickTemplateNameInput" maxlength="40" placeholder="Nombre de plantilla (ej. Supermercado)" class="flex-1 min-w-[10rem] px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button type="button" id="confirmSaveTemplateBtn" class="px-3 py-1.5 text-xs font-medium bg-primary text-white rounded-lg hover:bg-blue-700 transition-colors">Guardar</button>
+                                            <button type="button" id="cancelSaveTemplateBtn" class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancelar</button>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <form id="movimientoForm" class="space-y-5">
@@ -480,6 +539,7 @@
                                                 <option value="">Cuenta...</option>
                                             </select>
                                             <p id="movimientoCuentaHint" class="hidden text-[11px] text-slate-500 dark:text-slate-400 mt-1"></p>
+                                            <p id="movimientoSaldoResultante" class="hidden text-[11px] font-mono tabular-nums mt-1.5 text-slate-600 dark:text-slate-300"></p>
                                         </div>
                                     </div>
 
@@ -499,6 +559,7 @@
                                                 </select>
                                             </div>
                                         </div>
+                                        <div id="movimientoSaldoResultanteTransfer" class="hidden text-[11px] font-mono tabular-nums px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 space-y-1"></div>
                                         <div id="transferJointFundingWrap" class="hidden pt-1">
                                             <p class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Aporte a cuenta conjunta</p>
                                             <div id="transferJointFunding" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-slate-100 dark:bg-slate-800/70" role="group" aria-label="Tipo de aporte a conjunta">
@@ -665,6 +726,10 @@
                                     </div>
                                 </div>
                                 <div id="recentTransactions" class="space-y-2 lg:max-h-[calc(100dvh-16rem)] lg:overflow-y-auto pr-0.5"></div>
+                                <div id="recentTxFooter" class="hidden mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                                    <span id="recentTxFooterHint" class="text-slate-500 dark:text-slate-400">Mostrando 5 recientes</span>
+                                    <button type="button" id="recentTxToggleAllBtn" class="font-medium text-blue-600 dark:text-blue-400 hover:underline">Ver más</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -691,7 +756,15 @@
                                         Hasta hoy
                                     </button>
                                 </div>
-                                <button type="button" id="closeMonthBtn" class="px-4 py-2 text-sm font-medium rounded-xl bg-primary text-white hover:bg-blue-700 transition-colors whitespace-nowrap inline-flex items-center gap-1.5">
+                                <button type="button" id="mesRecurrentesBtn" class="min-h-[44px] md:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0" title="Gestionar suscripciones y series recurrentes">
+                                    <i data-lucide="repeat" class="w-4 h-4"></i>
+                                    <span>Recurrentes</span>
+                                </button>
+                                <button type="button" id="exportMesCsvBtn" class="min-h-[44px] md:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0" title="Exportar movimientos del mes a CSV">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>CSV</span>
+                                </button>
+                                <button type="button" id="closeMonthBtn" class="min-h-[44px] md:min-h-0 px-4 py-2 text-sm font-medium rounded-xl bg-primary text-white hover:bg-blue-700 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0">
                                     <i data-lucide="landmark" class="w-4 h-4"></i>
                                     <span id="closeMonthBtnLabel">Cerrar mes</span>
                                 </button>
@@ -732,6 +805,183 @@
                             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
                                 <h3 class="text-base font-semibold mb-4 text-slate-900 dark:text-slate-100">Movimientos del Mes</h3>
                                 <div id="mesMovimientos" class="max-h-[28rem] overflow-y-auto px-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vista Historial y Búsqueda Global -->
+                    <div id="historialView" class="view-content hidden space-y-5">
+                        <!-- Header & Top Actions -->
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div class="min-w-0">
+                                <h2 class="text-base sm:text-lg font-display font-bold text-slate-900 dark:text-slate-100">Historial y búsqueda global</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Filtra en todos los ejercicios, inspecciona totales y edita o elimina movimientos en bloque.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button type="button" id="historialRecurrentesBtn" class="min-h-[44px] md:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0">
+                                    <i data-lucide="repeat" class="w-4 h-4"></i>
+                                    <span>Recurrentes</span>
+                                </button>
+                                <button type="button" id="historialExportCsvBtn" class="min-h-[44px] md:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>CSV filtrado</span>
+                                </button>
+                                <button type="button" id="historialClearFiltersBtn" class="min-h-[44px] md:min-h-0 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0">
+                                    Limpiar filtros
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Filter Controls Panel -->
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                <div class="md:col-span-5 relative">
+                                    <label for="historialSearchInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Buscar texto</label>
+                                    <div class="relative">
+                                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <input type="text" id="historialSearchInput" placeholder="Descripción, partida, cuenta, notas..." class="w-full min-h-[44px] md:min-h-0 pl-9 pr-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+                                    </div>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label for="historialTypeFilter" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+                                    <select id="historialTypeFilter" class="w-full min-h-[44px] md:min-h-0 px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                        <option value="all">Todos</option>
+                                        <option value="expense">Gastos</option>
+                                        <option value="income">Ingresos</option>
+                                        <option value="transfer">Transferencias</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label for="historialAccountFilter" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Cuenta</label>
+                                    <select id="historialAccountFilter" class="w-full min-h-[44px] md:min-h-0 px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                        <option value="">Todas las cuentas</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-3">
+                                    <label for="historialSortOrder" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Orden</label>
+                                    <select id="historialSortOrder" class="w-full min-h-[44px] md:min-h-0 px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                        <option value="date_desc">Más recientes primero</option>
+                                        <option value="date_asc">Más antiguos primero</option>
+                                        <option value="amount_desc">Mayor importe primero</option>
+                                        <option value="amount_asc">Menor importe primero</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+                                <div class="col-span-1">
+                                    <label for="historialCategoryFilter" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Categoría</label>
+                                    <select id="historialCategoryFilter" class="w-full min-h-[44px] md:min-h-0 px-2.5 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                        <option value="">Todas</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-1">
+                                    <label for="historialSubcategoryFilter" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Partida</label>
+                                    <select id="historialSubcategoryFilter" class="w-full min-h-[44px] md:min-h-0 px-2.5 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl" disabled>
+                                        <option value="">Todas</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-1">
+                                    <label for="historialDateFrom" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Desde</label>
+                                    <input type="date" id="historialDateFrom" class="w-full min-h-[44px] md:min-h-0 px-2.5 py-2 text-xs sm:text-sm font-mono border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                </div>
+                                <div class="col-span-1">
+                                    <label for="historialDateTo" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Hasta</label>
+                                    <input type="date" id="historialDateTo" class="w-full min-h-[44px] md:min-h-0 px-2.5 py-2 text-xs sm:text-sm font-mono border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                </div>
+                                <div class="col-span-1">
+                                    <label for="historialAmountMin" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Importe mín. (€)</label>
+                                    <input type="number" step="0.01" min="0" id="historialAmountMin" placeholder="0,00" class="w-full min-h-[44px] md:min-h-0 px-2.5 py-2 text-xs sm:text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                </div>
+                                <div class="col-span-1">
+                                    <label for="historialAmountMax" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Importe máx. (€)</label>
+                                    <input type="number" step="0.01" min="0" id="historialAmountMax" placeholder="Sin límite" class="w-full min-h-[44px] md:min-h-0 px-2.5 py-2 text-xs sm:text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer min-h-[36px]">
+                                    <input type="checkbox" id="historialRecurringOnly" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500">
+                                    <span>Solo movimientos pertenecientes a series recurrentes</span>
+                                </label>
+                                <span id="historialActiveFilterHint" class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400"></span>
+                            </div>
+                        </div>
+
+                        <!-- Matching KPI Summary Strip -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Movimientos</p>
+                                <p class="text-lg font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5" id="historialCountKpi">0</p>
+                            </div>
+                            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Ingresos</p>
+                                <p class="text-lg font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate" id="historialIncomeKpi">€0</p>
+                            </div>
+                            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Gastos</p>
+                                <p class="text-lg font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400 mt-0.5 truncate" id="historialExpenseKpi">€0</p>
+                            </div>
+                            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Neto (sin transf.)</p>
+                                <p class="text-lg font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5 truncate" id="historialNetKpi">€0</p>
+                            </div>
+                        </div>
+
+                        <!-- Sticky Bulk Action Bar (shown when items selected) -->
+                        <div id="historialBulkBar" class="hidden sticky top-2 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-blue-500/40 dark:border-blue-400/40 rounded-2xl p-3.5 shadow-lg space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400"></span>
+                                    <span id="historialBulkCountLabel" class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 font-mono tabular-nums">0 seleccionados</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="historialClearSelectionBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap">
+                                        Deseleccionar
+                                    </button>
+                                    <button type="button" id="historialBulkDeleteBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition-colors whitespace-nowrap inline-flex items-center gap-1">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        <span>Eliminar selección</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                                <div class="flex items-center gap-2">
+                                    <select id="historialBulkAccountSelect" aria-label="Reasignar cuenta en bloque" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                        <option value="">Cambiar cuenta a...</option>
+                                    </select>
+                                    <button type="button" id="historialBulkApplyAccountBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 whitespace-nowrap shrink-0">
+                                        Aplicar cuenta
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <select id="historialBulkCategorySelect" aria-label="Reasignar categoría en bloque" class="flex-1 min-w-[8rem] px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                        <option value="">Cambiar categoría a...</option>
+                                    </select>
+                                    <select id="historialBulkSubcategorySelect" aria-label="Reasignar partida en bloque" class="flex-1 min-w-[7rem] px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg hidden">
+                                        <option value="">Partida...</option>
+                                    </select>
+                                    <button type="button" id="historialBulkApplyCategoryBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-blue-700 whitespace-nowrap shrink-0">
+                                        Aplicar categoría
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Results Card -->
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+                            <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between gap-2">
+                                <label class="inline-flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+                                    <input type="checkbox" id="historialSelectAllVisible" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500">
+                                    <span>Seleccionar visibles</span>
+                                </label>
+                                <span id="historialShowingLabel" class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400"></span>
+                            </div>
+                            <div id="historialResultsList" class="divide-y divide-slate-100 dark:divide-slate-800/80"></div>
+                            <div id="historialLoadMoreWrap" class="hidden p-3 border-t border-slate-200 dark:border-slate-800 text-center bg-slate-50/40 dark:bg-slate-950/40">
+                                <button type="button" id="historialLoadMoreBtn" class="min-h-[44px] md:min-h-0 px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                    Mostrar más movimientos
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -836,7 +1086,25 @@
                         </div>
 
                         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-                            <p id="anioTableHint" class="text-xs text-slate-500 dark:text-slate-400 px-4 py-3 border-b border-slate-200 dark:border-slate-800">Pasa el ratón por una celda para ver notas. Clic para añadir o modificar.</p>
+                            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800">
+                                <p id="anioTableHint" class="text-xs text-slate-500 dark:text-slate-400">Pasa el ratón por una celda para ver notas. Clic para añadir o modificar.</p>
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    <div class="relative">
+                                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                        <input type="search" id="anioSearchInput" placeholder="Filtrar partida o categoría..." class="pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 sm:w-56">
+                                    </div>
+                                    <button type="button" id="anioExpandAllBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap" title="Expandir todos los grupos">
+                                        Expandir todo
+                                    </button>
+                                    <button type="button" id="anioCollapseAllBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap" title="Colapsar todos los grupos">
+                                        Colapsar todo
+                                    </button>
+                                    <button type="button" id="exportAnioCsvBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0" title="Exportar tabla anual a CSV">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                        <span>Exportar CSV</span>
+                                    </button>
+                                </div>
+                            </div>
                             <div id="anioTableScroll" class="annual-table-scroll max-h-[68dvh] md:max-h-[calc(100dvh-17.5rem)] relative">
                                 <table class="w-full text-sm border-separate border-spacing-0 tabular-nums">
                                     <thead>
@@ -893,23 +1161,92 @@
                             </div>
                         </div>
 
-                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-                            <div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
-                                <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Proyección de saldo total</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Todas las cuentas · 12 meses</p>
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+                                <div>
+                                    <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Proyección de saldo total</h3>
+                                    <p id="projectionSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Todas las cuentas · 12 meses</p>
+                                </div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <div id="projHorizonGroup" class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-colors" data-months="6">6m</button>
+                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-colors" data-months="12">12m</button>
+                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-colors" data-months="24">24m</button>
+                                    </div>
+                                    <button type="button" id="toggleProjectionConfigBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap">
+                                        <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                                        <span>Parámetros</span>
+                                    </button>
+                                </div>
                             </div>
+
+                            <div id="projectionConfigPanel" class="hidden border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50/70 dark:bg-slate-950/50 space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="space-y-2.5">
+                                        <label class="flex items-center justify-between gap-3 cursor-pointer">
+                                            <span class="text-xs font-medium text-slate-800 dark:text-slate-200">Incluir ajuste por inflación anual</span>
+                                            <input type="checkbox" id="projIncludeInflation" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
+                                        </label>
+                                        <div id="projInflationRateWrap" class="flex items-center gap-2">
+                                            <label for="projInflationRate" class="text-xs text-slate-500 dark:text-slate-400">Inflación estimada:</label>
+                                            <input type="number" id="projInflationRate" min="0" max="30" step="0.1" class="w-20 px-2.5 py-1 text-xs font-mono tabular-nums text-right border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                            <span class="text-xs text-slate-500 dark:text-slate-400">% anual</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-2.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <label class="flex items-center gap-2 cursor-pointer">
+                                                <input type="checkbox" id="projIncludeSeasonality" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
+                                                <span class="text-xs font-medium text-slate-800 dark:text-slate-200">Aplicar estacionalidad de gastos</span>
+                                            </label>
+                                            <button type="button" id="projResetSeasonalityBtn" class="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap">Restablecer</button>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Multiplica los gastos medios de cada mes por su factor estacional (1.00 = neutro).</p>
+                                    </div>
+                                </div>
+
+                                <div id="projSeasonalityGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800"></div>
+
+                                <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                                    <p class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">Cuentas incluidas en la proyección</p>
+                                    <div id="projAccountsList" class="flex flex-wrap gap-2"></div>
+                                </div>
+                            </div>
+
                             <div id="projectionChart" class="h-64 bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-center p-2">
                                 <p class="text-sm text-slate-500 dark:text-slate-400">Cargando proyección...</p>
+                            </div>
+
+                            <div id="projectionSummaryBar" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                                <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Saldo base hoy</span>
+                                    <span id="projSummaryStart" class="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">€0</span>
+                                </div>
+                                <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Saldo proyectado final</span>
+                                    <span id="projSummaryEnd" class="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">€0</span>
+                                </div>
+                                <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                                    <span class="text-slate-500 dark:text-slate-400">Variación estimada</span>
+                                    <span id="projSummaryDelta" class="font-mono tabular-nums font-semibold">€0</span>
+                                </div>
                             </div>
                         </div>
 
                         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-                            <div class="flex justify-between items-center mb-4">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
                                 <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Gestión de Cuentas</h3>
-                                <button id="addAccountBtn" class="bg-primary text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium whitespace-nowrap inline-flex items-center gap-1.5">
-                                    <i data-lucide="plus" class="w-4 h-4"></i>
-                                    Añadir Cuenta
-                                </button>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" id="exportCuentasCsvBtn" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap inline-flex items-center gap-1.5" title="Exportar cuentas a CSV">
+                                        <i data-lucide="download" class="w-4 h-4"></i>
+                                        <span>Exportar CSV</span>
+                                    </button>
+                                    <button id="addAccountBtn" class="bg-primary text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium whitespace-nowrap inline-flex items-center gap-1.5">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                        Añadir Cuenta
+                                    </button>
+                                </div>
                             </div>
                             <div id="accountsList" class="space-y-3"></div>
                         </div>
@@ -982,6 +1319,10 @@
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" id="openPayrollSimulatorBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 whitespace-nowrap inline-flex items-center gap-1.5" title="Simular cambios salariales o de IRPF sin guardar">
+                                        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+                                        <span>Simulador</span>
+                                    </button>
                                     <button type="button" id="nominasPropagateBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap" title="Copiar cuantías base del mes seleccionado a los meses siguientes">
                                         Propagar mes → Dic
                                     </button>
@@ -1049,11 +1390,15 @@
                                         <option value="individual">Individual</option>
                                         <option value="conjunta">Conjunta (-4.800 €)</option>
                                     </select>
-                                    <button type="button" id="openRentaAdjustModalBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-primary text-white hover:bg-blue-700 transition-colors whitespace-nowrap inline-flex items-center gap-1.5">
+                                    <button type="button" id="openTaxSimulatorBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0">
+                                        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+                                        <span>Simulador ¿Qué pasa si...?</span>
+                                    </button>
+                                    <button type="button" id="openRentaAdjustModalBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-primary text-white hover:bg-blue-700 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 shrink-0">
                                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                                         Ajuste de declaración
                                     </button>
-                                    <button type="button" id="rentaResetYearBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap">
+                                    <button type="button" id="rentaResetYearBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0">
                                         Restaurar año
                                     </button>
                                 </div>
@@ -1274,7 +1619,10 @@
                                                     </thead>
                                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">Descendientes (Art. 79)</td>
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 79 NF 13/2013 Bizkaia: 1.º 660 €, 2.º 816 €, 3.º 1.376 €, 4.º 1.627 €, 5.º+ 2.126 €">
+                                                                <span>Descendientes (Art. 79)</span>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Límite legal Bizkaia: escala progresiva 660–2.126 €/hijo</span>
+                                                            </td>
                                                             <td class="py-1.5 px-2 text-right">
                                                                 <input type="number" min="0" max="20" step="1" id="rentaDescendientes" placeholder="0" class="renta-param-input w-24 px-2 py-1 text-right font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
                                                             </td>
@@ -1287,7 +1635,10 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="descendientes">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">Descendientes menores 6 años</td>
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Complemento Art. 79.3 por cada descendiente menor de 6 años">
+                                                                <span>Descendientes menores 6 años</span>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Tope legal: 379 € por cada menor de 6 años</span>
+                                                            </td>
                                                             <td class="py-1.5 px-2 text-right">
                                                                 <input type="number" min="0" max="20" step="1" id="rentaDescMenores6" placeholder="0" class="renta-param-input w-24 px-2 py-1 text-right font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
                                                             </td>
@@ -1295,7 +1646,10 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="descendientesMenores6">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">Ascendientes (Art. 81)</td>
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 81 NF 13/2013 Bizkaia por cada ascendiente conviviente con rentas dentro del límite">
+                                                                <span>Ascendientes (Art. 81)</span>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Tope legal: 317 € por ascendiente</span>
+                                                            </td>
                                                             <td class="py-1.5 px-2 text-right">
                                                                 <input type="number" min="0" max="10" step="1" id="rentaAscendientes" placeholder="0" class="renta-param-input w-24 px-2 py-1 text-right font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
                                                             </td>
@@ -1303,8 +1657,9 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="ascendientes">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 83 NF 13/2013: 376 € (65-74 años) o 687 € (>=75 años), con reducción por BI">
                                                                 <div>Por edad ≥65 / ≥75 años (Art. 83)</div>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Límite: 376 € (≥65) / 687 € (≥75) · tope BI 30k/35k</span>
                                                                 <div class="text-[11px] font-normal text-amber-600 dark:text-amber-400 hidden" data-ded-warn="edad"></div>
                                                             </td>
                                                             <td class="py-1.5 px-2 text-right">
@@ -1314,8 +1669,9 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="edad">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 83 quinquies: hasta 200 €, incompatible con deducción por edad Art. 83">
                                                                 <div>Por viudedad (Art. 83 quinquies)</div>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Tope legal: 200 € (incomp. con Art. 83 edad)</span>
                                                                 <div class="text-[11px] font-normal text-rose-600 dark:text-rose-400 hidden" data-ded-warn="viudedad"></div>
                                                             </td>
                                                             <td class="py-1.5 px-2 text-right text-slate-400">—</td>
@@ -1328,8 +1684,9 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="viudedad">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 80: 15% con límite del 30% de la deducción por descendientes (o 1.º descendiente si 0)">
                                                                 <div>Anualidades por alimentos (Art. 80)</div>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Tope legal: 15% pagado · máx. 30% escala descendientes</span>
                                                                 <div class="text-[11px] font-normal text-amber-600 dark:text-amber-400 hidden" data-ded-warn="alimentos"></div>
                                                             </td>
                                                             <td class="py-1.5 px-2 text-right">
@@ -1344,7 +1701,10 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="alimentos">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">Discapacidad o dependencia (Art. 82)</td>
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 82 NF 13/2013 Bizkaia según grado de discapacidad/dependencia reconocido">
+                                                                <span>Discapacidad o dependencia (Art. 82)</span>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Límite Bizkaia: 893 € a 2.275 € según grado</span>
+                                                            </td>
                                                             <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                                             <td class="py-1.5 px-2">
                                                                 <select id="rentaDiscapacidadSelect" class="renta-param-input w-full px-2 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
@@ -1358,7 +1718,10 @@
                                                             <td class="py-2 px-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400" data-ded-cell="discapacidad">0,00 €</td>
                                                         </tr>
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">Contratación cuidados (Art. 83 bis)</td>
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 83 bis: 250 € empleada de hogar / 500 € profesional por discapacidad o dependencia">
+                                                                <span>Contratación cuidados (Art. 83 bis)</span>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Tope legal: 250 € hogar / 500 € profesional</span>
+                                                            </td>
                                                             <td class="py-1.5 px-2 text-right text-slate-400">—</td>
                                                             <td class="py-1.5 px-2">
                                                                 <select id="rentaCuidadosSelect" class="renta-param-input w-full px-2 py-1 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
@@ -1536,8 +1899,9 @@
                                                 <table class="w-full text-xs">
                                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
                                                         <tr>
-                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">
+                                                            <td class="py-2 px-3 font-medium text-slate-700 dark:text-slate-300" title="Art. 91 bis/ter NF 13/2013 Bizkaia: reducción máxima en base de 5.000 €/año y deducción en cuota según edad y perfil">
                                                                 <div>Sistemas de previsión social (Art. 91 bis / ter)</div>
+                                                                <span class="block text-[10px] font-normal text-slate-400 dark:text-slate-500">Límite Bizkaia: red. base máx. 5.000 €/año · cuota 10%–25%</span>
                                                                 <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Nómina/manual: <span id="rentaEpsvBaseReadonly" class="font-mono">0,00 €</span> + extra:</div>
                                                                 <div class="text-[11px] font-normal text-amber-600 dark:text-amber-400 hidden" data-ded-warn="epsv"></div>
                                                             </td>
@@ -1774,6 +2138,20 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Collapsible Tax Scales Breakdown (Base General & Base Ahorro) -->
+                            <details id="rentaEscalaDetails" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 group">
+                                <summary class="cursor-pointer flex items-center justify-between gap-2 select-none">
+                                    <div>
+                                        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-2">
+                                            <span>Desglose por tramos aplicados (Escala General y del Ahorro)</span>
+                                        </h3>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Liquidación tramo a tramo según las tablas forales de Bizkaia</p>
+                                    </div>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180"></i>
+                                </summary>
+                                <div id="rentaEscalaContent" class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                            </details>
                         </div>
                     </div>
 
@@ -1810,29 +2188,94 @@
         <!-- Mobile "Más" Bottom Sheet -->
         <div id="mobileMoreSheet" class="md:hidden fixed inset-0 z-50 hidden no-print">
             <div id="mobileMoreBackdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
-            <div class="absolute bottom-0 inset-x-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-t-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-2">
-                <div class="flex items-center justify-between mb-2">
+            <div class="absolute bottom-0 inset-x-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-t-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl space-y-3 max-h-[85dvh] overflow-y-auto">
+                <div class="flex items-center justify-between">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Más secciones</h3>
-                    <button type="button" id="mobileMoreCloseBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <button type="button" id="mobileMoreCloseBtn" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
-                <button type="button" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-view="categorias">
-                    <i data-lucide="folder" class="w-4 h-4"></i>
+                <button type="button" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-view="historial">
+                    <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+                    <span>Historial y Búsqueda</span>
+                </button>
+                <button type="button" id="mobileRecurrentesBtn" class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="repeat" class="w-4 h-4 shrink-0"></i>
+                    <span>Recurrentes y Suscripciones</span>
+                </button>
+                <button type="button" class="nav-btn w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-view="categorias">
+                    <i data-lucide="folder" class="w-4 h-4 shrink-0"></i>
                     <span>Categorías y Partidas</span>
                 </button>
+
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <p class="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Resúmenes (solo lectura)</p>
+                    <button type="button" id="mobileSummaryAnioBtn" data-mobile-summary="anio" class="mobile-summary-trigger w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <i data-lucide="table-2" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                            <span class="min-w-0">
+                                <span class="block text-sm font-medium text-slate-800 dark:text-slate-100">Año Fiscal</span>
+                                <span id="mobileSummaryAnioMeta" class="block text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">Resumen mensual y anual</span>
+                            </span>
+                        </span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    </button>
+                    <button type="button" id="mobileSummaryNominasBtn" data-mobile-summary="nominas" class="mobile-summary-trigger w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                            <span class="min-w-0">
+                                <span class="block text-sm font-medium text-slate-800 dark:text-slate-100">Nóminas</span>
+                                <span id="mobileSummaryNominasMeta" class="block text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">Neto mensual y acumulado anual</span>
+                            </span>
+                        </span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    </button>
+                    <button type="button" id="mobileSummaryDeclaracionBtn" data-mobile-summary="declaracion" class="mobile-summary-trigger w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <i data-lucide="landmark" class="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0"></i>
+                            <span class="min-w-0">
+                                <span class="block text-sm font-medium text-slate-800 dark:text-slate-100">Declaración Renta</span>
+                                <span id="mobileSummaryDeclaracionMeta" class="block text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate">Bases, deducciones y resultado</span>
+                            </span>
+                        </span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    </button>
+                </div>
+
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
-                    <button type="button" id="mobileSyncBtn" class="w-full flex items-center justify-between px-3.5 py-3 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <button type="button" id="mobileSyncBtn" class="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
                         <span class="flex items-center gap-3">
-                            <i data-lucide="cloud" class="w-4 h-4"></i>
+                            <i data-lucide="cloud" class="w-4 h-4 shrink-0"></i>
                             <span>Sincronizar Google Drive</span>
                         </span>
                     </button>
-                    <button type="button" id="mobileSettingsBtn" class="w-full flex items-center gap-3 px-3.5 py-3 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    <button type="button" id="mobileSettingsBtn" class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
                         <span>Configuración</span>
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Mobile Read-Only Summary Modal (Año Fiscal, Nóminas, Declaración) -->
+        <div id="mobileSummaryModal" class="md:hidden fixed inset-0 z-50 hidden no-print">
+            <div id="mobileSummaryBackdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+            <div class="absolute bottom-0 inset-x-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 rounded-t-2xl shadow-xl max-h-[90dvh] flex flex-col overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+                    <div class="min-w-0">
+                        <h3 id="mobileSummaryTitle" class="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">Resumen</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Ejercicio <span id="mobileSummaryYear" class="font-mono tabular-nums font-medium">2026</span> · Solo lectura</p>
+                    </div>
+                    <button type="button" id="mobileSummaryCloseBtn" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar resumen">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div id="mobileSummaryTabs" class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" data-summary-tab="anio" class="mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors">Año Fiscal</button>
+                    <button type="button" data-summary-tab="nominas" class="mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors">Nóminas</button>
+                    <button type="button" data-summary-tab="declaracion" class="mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors">Declaración</button>
+                </div>
+                <div id="mobileSummaryBody" class="flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] space-y-4"></div>
             </div>
         </div>
     </div>
@@ -1840,7 +2283,7 @@
     <!-- Category Form Modal (Scroll-constrained, Sticky Header & Footer) -->
     <div id="categoryModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 hidden">
         <div class="flex items-center justify-center min-h-screen p-4">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full shadow-xl max-h-[90dvh] flex flex-col overflow-hidden">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full shadow-xl max-h-[90dvh] flex flex-col overflow-hidden">
                 <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                     <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Nueva Categoría</h3>
                     <button type="button" id="closeCategoryModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -1933,9 +2376,26 @@
                             <input type="hidden" id="categoryColor" name="categoryColor" required>
                         </div>
 
+                        <div id="categoryBudgetSection" class="border-t border-slate-200 dark:border-slate-800 pt-4">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="categoryBudgetAmount" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Presupuesto del grupo (opcional)</label>
+                                <span class="text-[11px] text-slate-400 dark:text-slate-500">Alertas al 80% y 100%</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <div class="sm:col-span-2 relative">
+                                    <input type="number" id="categoryBudgetAmount" min="0" step="0.01" class="w-full px-3 py-2 pr-7 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Sin límite">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">€</span>
+                                </div>
+                                <select id="categoryBudgetPeriod" class="px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="monthly">Mensual</option>
+                                    <option value="annual">Anual</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <div id="subcategoriesSection" class="border-t border-slate-200 dark:border-slate-800 pt-4">
                             <div class="flex items-center justify-between mb-2.5">
-                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Partidas</label>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Partidas y presupuesto opcional</label>
                                 <button type="button" id="addSubcategoryBtn" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                     Añadir partida
@@ -2007,8 +2467,9 @@
                 </div>
                 <div class="p-5 space-y-5 overflow-y-auto">
                     <div>
-                        <label for="encryptionPassword" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Contraseña de cifrado</label>
-                        <input type="password" id="encryptionPassword" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl" placeholder="Dejar en blanco para no cifrar">
+                        <label for="encryptionPassword" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Contraseña de cifrado (solo sesión actual)</label>
+                        <input type="password" id="encryptionPassword" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl" placeholder="Dejar en blanco para no cifrar">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">No se guarda en disco ni en los backups; se pedirá al importar copias cifradas.</p>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Backup automático</span>
@@ -2057,6 +2518,17 @@
                             </div>
                         </div>
                     </div>
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fiscalidad y Declaración</h4>
+                        <div>
+                            <label for="payrollEpsvMode" class="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1">Cómputo EPSV de nómina en Renta</label>
+                            <select id="payrollEpsvMode" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                <option value="mixed">Mixta (empresa + trabajador)</option>
+                                <option value="company_only">Solo aportación de empresa</option>
+                            </select>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Por defecto, cuando la nómina guarda un único importe EPSV se imputa tanto a empresa como a trabajador (límites Art. 70/71 Bizkaia).</p>
+                        </div>
+                    </div>
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
                         <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pestañas opcionales (solo escritorio)</h4>
                         <div class="flex items-center justify-between">
@@ -2072,6 +2544,49 @@
                                 <input type="checkbox" id="showDeclaracionTab" class="peer sr-only">
                                 <span class="toggle-track"></span>
                             </label>
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Inicio y cuentas por defecto</h4>
+                        <div>
+                            <label for="settingsStartupView" class="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1">Vista al abrir la aplicación</label>
+                            <select id="settingsStartupView" class="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl">
+                                <option value="registro">Registro rápido</option>
+                                <option value="mes">Vista mensual</option>
+                                <option value="historial">Historial y búsqueda</option>
+                                <option value="anio">Año fiscal (escritorio)</option>
+                                <option value="cuentas">Cuentas y patrimonio</option>
+                                <option value="estadisticas">Estadísticas</option>
+                                <option value="categorias">Categorías y partidas</option>
+                                <option value="nominas">Nóminas (escritorio)</option>
+                                <option value="declaracion">Declaración Renta (escritorio)</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="settingsDefaultExpenseAccount" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Cuenta por defecto · Gastos</label>
+                                <select id="settingsDefaultExpenseAccount" class="w-full px-2.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                    <option value="">Automática / última usada</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="settingsDefaultIncomeAccount" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Cuenta por defecto · Ingresos</label>
+                                <select id="settingsDefaultIncomeAccount" class="w-full px-2.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                    <option value="">Automática / última usada</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="settingsDefaultTransferOrigin" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Transferencia · Origen</label>
+                                <select id="settingsDefaultTransferOrigin" class="w-full px-2.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                    <option value="">Automática / última usada</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="settingsDefaultTransferDest" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Transferencia · Destino</label>
+                                <select id="settingsDefaultTransferDest" class="w-full px-2.5 py-2 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-lg">
+                                    <option value="">Automática / última usada</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                     <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
@@ -2216,6 +2731,92 @@
                     <button type="button" id="monthClosingSaveBtn" class="flex-1 bg-primary text-white py-2.5 px-4 rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium">
                         Guardar cierre
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fiscal Year Manager & Clone Wizard Modal -->
+    <div id="fiscalYearModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-[60] hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full shadow-xl max-h-[90dvh] flex flex-col overflow-hidden">
+                <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                    <div>
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Ejercicios fiscales</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Añade, archiva o clona parámetros de un año a otro.</p>
+                    </div>
+                    <button type="button" id="closeFiscalYearModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-5 overflow-y-auto">
+                    <!-- Añadir ejercicio -->
+                    <div>
+                        <label for="newFiscalYearInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Añadir ejercicio</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="newFiscalYearInput" min="2000" max="2100" step="1" class="flex-1 px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej. 2027">
+                            <button type="button" id="addFiscalYearBtn" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap">
+                                Añadir y abrir
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lista de años -->
+                    <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Años disponibles</h4>
+                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+                                <input type="checkbox" id="showArchivedYearsToggle" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
+                                <span>Ver archivados</span>
+                            </label>
+                        </div>
+                        <div id="fiscalYearsList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Clonar configuración entre años -->
+                    <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Clonar configuración anual</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Copia parámetros fiscales, alquiler o tarifas de nómina al ejercicio destino.</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="cloneSourceYear" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Año origen</label>
+                                <select id="cloneSourceYear" class="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl"></select>
+                            </div>
+                            <div>
+                                <label for="cloneTargetYear" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Año destino</label>
+                                <select id="cloneTargetYear" class="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl"></select>
+                            </div>
+                        </div>
+                        <div class="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="cloneOptTax" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500" checked>
+                                <span>Parámetros Declaración (IRPF, escalas y situación)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="cloneOptRental" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500" checked>
+                                <span>Configuración de Alquiler (bonificación e intereses)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="cloneOptPayrollRates" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500" checked>
+                                <span>Tarifas y cotizaciones de Nómina (dietas, MEI, defaults)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="cloneOptPayrollMonths" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
+                                <span>Plantilla mensual de Nóminas (inputs base, sin vincular movimientos)</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 cursor-pointer pt-1 text-xs text-slate-500 dark:text-slate-400">
+                                <input type="checkbox" id="cloneOptOverwrite" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
+                                <span>Sobrescribir configuración ya guardada en el año destino</span>
+                            </label>
+                        </div>
+                        <button type="button" id="cloneFiscalYearBtn" class="w-full py-2.5 px-4 rounded-xl bg-primary text-white text-sm font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Clonar configuración al destino</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2481,26 +3082,187 @@
         </div>
     </div>
 
+    <!-- Modal: Gestor de Recurrentes y Suscripciones (5.2) -->
+    <div id="recurrentesModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] hidden z-50 no-print">
+        <div class="flex items-center justify-center min-h-screen p-3 sm:p-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-xl max-h-[90dvh] flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                    <div class="min-w-0">
+                        <h3 class="text-base sm:text-lg font-display font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <i data-lucide="repeat" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                            <span>Recurrentes y suscripciones</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pausa, ajusta cuotas futuras o finaliza series sin borrar el histórico cerrado.</p>
+                    </div>
+                    <button type="button" id="recurrentesCloseBtn" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="recurrentesKpiStrip">
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Gasto mensual equiv.</p>
+                            <p class="text-base font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400 mt-0.5" id="recurrentesMonthlyExpenseKpi">€0</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Gasto anualizado</p>
+                            <p class="text-base font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5" id="recurrentesAnnualExpenseKpi">€0</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Ingreso mensual equiv.</p>
+                            <p class="text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5" id="recurrentesMonthlyIncomeKpi">€0</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Series</p>
+                            <p class="text-base font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5" id="recurrentesSeriesCountKpi">0</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div id="recurrentesFilterTabs" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-1 bg-white dark:bg-slate-900">
+                            <button type="button" data-rec-filter="active" class="rec-filter-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 whitespace-nowrap">Activas / Pausadas</button>
+                            <button type="button" data-rec-filter="all" class="rec-filter-btn px-3 py-1 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 whitespace-nowrap">Todas (incl. finalizadas)</button>
+                        </div>
+                        <span id="recurrentesAsOfHint" class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400"></span>
+                    </div>
+                </div>
+
+                <div id="recurrentesListBody" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Simulador "¿Qué pasa si...?" Renta y Nómina (5.5) -->
+    <div id="simulatorModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] hidden z-50 no-print">
+        <div class="flex items-center justify-center min-h-screen p-3 sm:p-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-xl max-h-[92dvh] flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                    <div class="min-w-0">
+                        <h3 class="text-base sm:text-lg font-display font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <i data-lucide="flask-conical" class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"></i>
+                            <span>Simulador «¿Qué pasa si...?» · <span id="simulatorYearLabel" class="font-mono">2026</span></span>
+                        </h3>
+                        <p id="simulatorSourceHint" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Simulación en memoria: tus datos guardados no cambian hasta que pulses Aplicar.</p>
+                    </div>
+                    <button type="button" id="simulatorCloseBtn" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5">
+                    <!-- Controls -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                        <div>
+                            <label for="simSalaryDelta" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Variación salario bruto anual (€)</label>
+                            <input type="number" step="100" id="simSalaryDelta" value="0" class="sim-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                <button type="button" data-sim-preset="salary:1500" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+1.500</button>
+                                <button type="button" data-sim-preset="salary:3000" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+3.000</button>
+                                <button type="button" data-sim-preset="salary:6000" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+6.000</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="simIrpfPct" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Retención IRPF en nómina (%)</label>
+                            <input type="number" step="0.5" min="0" max="60" id="simIrpfPct" value="" placeholder="Actual" class="sim-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
+                            <p id="simIrpfBaselineHint" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1.5">Base actual: —</p>
+                        </div>
+
+                        <div>
+                            <label for="simEpsvExtraDelta" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aportación extra EPSV anual (€)</label>
+                            <input type="number" step="100" min="0" id="simEpsvExtraDelta" value="0" class="sim-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                <button type="button" data-sim-preset="epsv:1000" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+1.000</button>
+                                <button type="button" data-sim-preset="epsv:2500" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+2.500</button>
+                                <button type="button" data-sim-preset="epsv:5000" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+5.000</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="simViviendaExtraDelta" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Amortización / inversión extra vivienda (€)</label>
+                            <input type="number" step="100" min="0" id="simViviendaExtraDelta" value="0" class="sim-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                <button type="button" data-sim-preset="vivienda:1500" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+1.500</button>
+                                <button type="button" data-sim-preset="vivienda:3000" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+3.000</button>
+                                <button type="button" data-sim-preset="vivienda:5000" class="sim-preset-btn px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">+5.000</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="simTributacionSelect" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Modalidad tributación</label>
+                            <select id="simTributacionSelect" class="sim-input w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl">
+                                <option value="individual">Individual</option>
+                                <option value="conjunta">Conjunta</option>
+                            </select>
+                            <p id="simTributacionHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Aplicable a la Declaración</p>
+                        </div>
+
+                        <div class="flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+                            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Impacto fiscal combinado</p>
+                            <p id="simCombinedSavingsCallout" class="text-base font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-1">—</p>
+                            <p id="simCombinedSubHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Diferencia en resultado + neto</p>
+                        </div>
+                    </div>
+
+                    <!-- Side-by-side Comparison Table -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+                        <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Comparativa: Escenario actual vs Simulación</span>
+                            <span class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">Cálculo en tiempo real</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                                        <th class="text-left py-2.5 px-4 font-medium">Concepto</th>
+                                        <th class="text-right py-2.5 px-3 font-medium">Actual</th>
+                                        <th class="text-right py-2.5 px-3 font-medium">Simulación</th>
+                                        <th class="text-right py-2.5 px-4 font-medium">Diferencia</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="simulatorComparisonBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <button type="button" id="simResetBtn" class="min-h-[44px] md:min-h-0 px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        Restablecer
+                    </button>
+                    <div class="flex flex-wrap items-center gap-2 ml-auto">
+                        <button type="button" id="simDiscardBtn" class="min-h-[44px] md:min-h-0 px-4 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors">
+                            Descartar
+                        </button>
+                        <button type="button" id="simApplyToRentaBtn" class="min-h-[44px] md:min-h-0 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-primary text-white hover:bg-blue-700 transition-colors">
+                            Aplicar EPSV / Vivienda a Declaración
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notifications -->
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-relevant="additions"></div>
 
     <!-- JavaScript Files -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="js/database.js?v=1.6.2"></script>
-    <script src="js/encryption.js?v=1.6.2"></script>
-    <script src="js/categories.js?v=1.6.2"></script>
-    <script src="js/math-input.js?v=1.6.2"></script>
-    <script src="js/tax-engine.js?v=1.6.2"></script>
-    <script src="js/payroll.js?v=1.6.2"></script>
-    <script src="js/rental.js?v=1.6.2"></script>
-    <script src="js/accounts.js?v=1.6.2"></script>
-    <script src="js/google-config.js?v=1.6.2"></script>
-    <script src="js/drive-sync.js?v=1.6.2"></script>
-    <script src="js/tolls.js?v=1.6.2"></script>
-    <script src="js/demo-data.js?v=1.6.2"></script>
-    <script src="js/app.js?v=1.6.2"></script>
-    <script src="js/ui.js?v=1.6.2"></script>
-    <script src="js/backup.js?v=1.6.2"></script>
-    <script src="js/main.js?v=1.6.2"></script>
+    <script src="js/database.js?v=1.6.5"></script>
+    <script src="js/encryption.js?v=1.6.5"></script>
+    <script src="js/categories.js?v=1.6.5"></script>
+    <script src="js/math-input.js?v=1.6.5"></script>
+    <script src="js/tax-engine.js?v=1.6.5"></script>
+    <script src="js/payroll.js?v=1.6.5"></script>
+    <script src="js/rental.js?v=1.6.5"></script>
+    <script src="js/accounts.js?v=1.6.5"></script>
+    <script src="js/google-config.js?v=1.6.5"></script>
+    <script src="js/drive-sync.js?v=1.6.5"></script>
+    <script src="js/tolls.js?v=1.6.5"></script>
+    <script src="js/demo-data.js?v=1.6.5"></script>
+    <script src="js/app.js?v=1.6.5"></script>
+    <script src="js/ui.js?v=1.6.5"></script>
+    <script src="js/backup.js?v=1.6.5"></script>
+    <script src="js/main.js?v=1.6.5"></script>
 </body>
 </html>

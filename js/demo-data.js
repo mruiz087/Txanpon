@@ -110,7 +110,7 @@ class DemoDataManager {
                 diasDietaExtranjeraMedia: 0
             };
 
-            const calc = app.payrollManager.calculate(inputs, year);
+            const calc = app.payrollManager.calculatePayrollMonth(inputs, year, null, m);
             const emptyRec = app.payrollManager.createMonthRecord(year, m, inputs);
             const fullRecord = app.payrollManager.applyCalculation(emptyRec, calc);
 
@@ -579,7 +579,7 @@ class DemoDataManager {
         // 8. Activar configuraciones clave de la app
         await db.setSetting('showNominasTab', true);
         await db.setSetting('showDeclaracionTab', true);
-        await db.setSetting('accountCoherenceEnabled', false);
+        await db.setSetting('accountCoherenceEnabled', true);
         await db.setSetting('partnerSharePercent', 50);
         await db.setSetting('currentYear', String(year));
         await db.setSetting(this.SETTING_KEY, true);

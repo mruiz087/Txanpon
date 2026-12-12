@@ -260,6 +260,10 @@ class PayrollManager {
         };
     }
 
+    calculate(inputs, year, configOverride = null, month = null) {
+        return this.calculatePayrollMonth(inputs, year, configOverride, month);
+    }
+
     /**
      * Cálculo completo de un mes. Devuelve results + breakdown depurable.
      * @param {object} inputs
@@ -622,13 +626,12 @@ class PayrollManager {
             ? numOr(currentResults.baseIRPF, round2(autoBaseIRPF))
             : autoBaseIRPF;
 
-        const totalDevengadoMensualSS = brutoMensual + atrasos + teletrabajo + epsv + ticketComidaDev
-            + dietasGravadas + kmGravado + ajusteDevengado;
-        const totalDevengadoMensual = totalDevengadoMensualSS + plusNoCotizable;
-        const totalDevengado = totalDevengadoMensual + effectivePagaExtra;
-        const remuneracionTotal = totalDevengado - teletrabajo;
+        const totalDevengadoMensualSS = brutoMensual + atrasos + plusNoCotizable + teletrabajo
+            + epsv + ticketComidaDev + dietasGravadas + kmGravado + ajusteDevengado;
+        const totalDevengado = totalDevengadoMensualSS + effectivePagaExtra;
+        const remuneracionTotal = totalDevengadoMensualSS - teletrabajo + effectivePagaExtra;
 
-        const autoBaseSS = (totalDevengadoMensualSS - teletrabajo) + proPExt;
+        const autoBaseSS = (remuneracionTotal - effectivePagaExtra - plusNoCotizable) + proPExt;
         const totalBaseSS = ov.totalBaseSS
             ? numOr(currentResults.totalBaseSS, round2(autoBaseSS))
             : autoBaseSS;
@@ -654,7 +657,8 @@ class PayrollManager {
 
         const totalDeducciones = mei + contComunes + formacion + desempleo
             + irpf + epsv + ticketComidaDed + valorDescEsp + otrasDeducciones;
-        const autoSueldoNeto = totalDevengado - totalDeducciones + dietasExentas + kmExento + otrosExentos;
+        const totalExentosAuto = dietasExentas + kmExento + otrosExentos;
+        const autoSueldoNeto = totalDevengado - totalDeducciones + totalExentosAuto;
         const sueldoNeto = ov.previsionNeto
             ? numOr(currentResults.previsionNeto, round2(autoSueldoNeto))
             : autoSueldoNeto;
@@ -676,10 +680,7 @@ class PayrollManager {
                     return { ...item, label: `EPSV empresa${tag('epsv')}`, detail: `${epsv.toFixed(2)} €` };
                 }
                 if (item.section === 'devengos' && item.label === 'Total devengado') {
-                    return {
-                        ...item,
-                        detail: `bruto${atrasos ? ' + atrasos' : ''}${plusNoCotizable ? ' + plus IRPF' : ''}${(isExtra || effectivePagaExtra) ? ' + extra' : ''} + tele + EPSV + ticket + dietas/km gravados${ajusteDevengado !== 0 ? ` ${ajusteDevengado >= 0 ? '+' : '−'} ${Math.abs(ajusteDevengado).toFixed(2)} ajuste` : ''} = ${totalDevengado.toFixed(2)} €`
-                    };
+                    return { ...item, detail: `${totalDevengado.toFixed(2)} €` };
                 }
                 return item;
             });
@@ -707,7 +708,7 @@ class PayrollManager {
             push('neto', 'Otros abonos exentos', `+${otrosExentos.toFixed(2)} €`);
         }
         push('neto', `Neto total${ov.previsionNeto ? ' (manual)' : ' (recalculado)'}`,
-            `${totalDevengado.toFixed(2)} − ${totalDeducciones.toFixed(2)}${(dietasExentas + kmExento + otrosExentos) > 0 ? ` + ${(dietasExentas + kmExento + otrosExentos).toFixed(2)} exentos` : ''} = ${sueldoNeto.toFixed(2)} €`,
+            `${totalDevengado.toFixed(2)} − ${totalDeducciones.toFixed(2)}${totalExentosAuto > 0 ? ` + ${totalExentosAuto.toFixed(2)} exentos` : ''} = ${sueldoNeto.toFixed(2)} €`,
             true
         );
 

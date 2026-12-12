@@ -331,61 +331,60 @@ class DatabaseManager {
         return data;
     }
 
-    // Importar todos los datos
+    // Importar todos los datos de forma atómica (rollback automático si falla cualquier store)
     async importAllData(data) {
+        if (!data || typeof data !== 'object') {
+            throw new Error('Datos de importación inválidos');
+        }
+
         const storeNames = [
             'transactions', 'categories', 'accounts',
             'payroll', 'rental', 'investments', 'settings', 'monthClosings'
         ].filter(name => this.db.objectStoreNames.contains(name));
 
-        const transaction = this.db.transaction(storeNames, 'readwrite');
+        if (storeNames.length === 0) return;
 
-        // Limpiar datos existentes
-        for (const name of storeNames) {
-            await this.clear(name);
-        }
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(storeNames, 'readwrite');
+            let settled = false;
 
-        // Importar nuevos datos
-        if (data.transactions) {
-            for (const item of data.transactions) {
-                await this.add('transactions', item);
+            const fail = (err) => {
+                if (settled) return;
+                settled = true;
+                try {
+                    transaction.abort();
+                } catch (_) { /* la transacción ya finalizó */ }
+                reject(err || new Error('Error atómico importando datos'));
+            };
+
+            transaction.oncomplete = () => {
+                if (settled) return;
+                settled = true;
+                resolve();
+            };
+            transaction.onerror = () => fail(transaction.error);
+            transaction.onabort = () => fail(transaction.error || new Error('Importación abortada'));
+
+            try {
+                for (const name of storeNames) {
+                    const store = transaction.objectStore(name);
+                    store.clear();
+
+                    let items = data[name];
+                    if (!Array.isArray(items)) continue;
+                    if (name === 'settings') {
+                        items = items.filter((item) => item && item.key !== 'encryptionPassword');
+                    }
+                    for (const item of items) {
+                        if (item && typeof item === 'object') {
+                            store.put(item);
+                        }
+                    }
+                }
+            } catch (err) {
+                fail(err);
             }
-        }
-        if (data.categories) {
-            for (const item of data.categories) {
-                await this.add('categories', item);
-            }
-        }
-        if (data.accounts) {
-            for (const item of data.accounts) {
-                await this.add('accounts', item);
-            }
-        }
-        if (data.payroll) {
-            for (const item of data.payroll) {
-                await this.add('payroll', item);
-            }
-        }
-        if (data.rental) {
-            for (const item of data.rental) {
-                await this.add('rental', item);
-            }
-        }
-        if (data.investments) {
-            for (const item of data.investments) {
-                await this.add('investments', item);
-            }
-        }
-        if (data.settings) {
-            for (const item of data.settings) {
-                await this.add('settings', item);
-            }
-        }
-        if (data.monthClosings && this.db.objectStoreNames.contains('monthClosings')) {
-            for (const item of data.monthClosings) {
-                await this.add('monthClosings', item);
-            }
-        }
+        });
     }
 
     async clearAllData() {

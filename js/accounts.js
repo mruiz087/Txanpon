@@ -5,26 +5,63 @@ class AccountsManager {
         this.currentMonth = new Date().getMonth() + 1;
         
         // Configuración de proyecciones
-        this.projectionConfig = {
+        this.projectionConfig = this.getDefaultProjectionConfig();
+    }
+
+    getDefaultProjectionConfig() {
+        return {
             monthsToProject: 12,
             includeInflation: true,
-            inflationRate: 0.03, // 3% anual
+            inflationRate: 0.03,
             includeSeasonality: true,
             seasonalFactors: {
-                1: 1.2,   // Enero - Gastos de Navidad
-                2: 0.9,   // Febrero
-                3: 1.0,   // Marzo
-                4: 1.0,   // Abril
-                5: 1.1,   // Mayo - Vacaciones
-                6: 1.1,   // Junio - Vacaciones
-                7: 1.2,   // Julio - Vacaciones
-                8: 1.1,   // Agosto - Vacaciones
-                9: 1.0,   // Septiembre - Vuelta al cole
-                10: 1.0,  // Octubre
-                11: 1.1,  // Noviembre - Black Friday
-                12: 1.3   // Diciembre - Navidad
+                1: 1.2,
+                2: 0.9,
+                3: 1.0,
+                4: 1.0,
+                5: 1.1,
+                6: 1.1,
+                7: 1.2,
+                8: 1.1,
+                9: 1.0,
+                10: 1.0,
+                11: 1.1,
+                12: 1.3
             }
         };
+    }
+
+    applyProjectionPreferences(prefs = {}) {
+        const def = this.getDefaultProjectionConfig();
+        const monthsNum = parseInt(prefs.months ?? prefs.monthsToProject, 10);
+        const monthsToProject = [6, 12, 24].includes(monthsNum) ? monthsNum : def.monthsToProject;
+
+        let inflationRate = def.inflationRate;
+        if (prefs.inflationRatePct != null && Number.isFinite(parseFloat(prefs.inflationRatePct))) {
+            inflationRate = Math.max(0, Math.min(50, parseFloat(prefs.inflationRatePct))) / 100;
+        } else if (prefs.inflationRate != null && Number.isFinite(parseFloat(prefs.inflationRate))) {
+            const raw = parseFloat(prefs.inflationRate);
+            inflationRate = Math.max(0, Math.min(0.5, raw > 0.5 ? raw / 100 : raw));
+        }
+
+        const seasonalFactors = { ...def.seasonalFactors };
+        if (prefs.seasonalFactors && typeof prefs.seasonalFactors === 'object') {
+            for (let m = 1; m <= 12; m++) {
+                const v = parseFloat(prefs.seasonalFactors[m] ?? prefs.seasonalFactors[String(m)]);
+                if (Number.isFinite(v) && v >= 0.1 && v <= 5) {
+                    seasonalFactors[m] = Math.round(v * 100) / 100;
+                }
+            }
+        }
+
+        this.projectionConfig = {
+            monthsToProject,
+            includeInflation: prefs.includeInflation !== undefined ? !!prefs.includeInflation : def.includeInflation,
+            inflationRate,
+            includeSeasonality: prefs.includeSeasonality !== undefined ? !!prefs.includeSeasonality : def.includeSeasonality,
+            seasonalFactors
+        };
+        return this.projectionConfig;
     }
 
     /** Normaliza ids de cuenta (dataset/onclick pasan strings; IndexedDB usa number o string). */
@@ -235,14 +272,24 @@ class AccountsManager {
     }
 
     /**
-     * Proyección del saldo total de todas las cuentas activas.
+     * Proyección del saldo total de las cuentas activas incluidas.
      */
-    async projectTotalFutureBalances(db, months = 12) {
+    async projectTotalFutureBalances(db, months = null, options = {}) {
         try {
-            const accounts = await this.getAccounts(db);
-            if (accounts.length === 0) {
+            const allAccounts = await this.getAccounts(db);
+            if (allAccounts.length === 0) {
                 throw new Error('No hay cuentas');
             }
+
+            const excludedSet = new Set((options?.excludedAccountIds || []).map((id) => String(id)));
+            const accounts = allAccounts.filter((acc) => !excludedSet.has(String(acc.id)));
+            if (accounts.length === 0) {
+                throw new Error('Selecciona al menos una cuenta para proyectar');
+            }
+
+            const horizon = Number.isFinite(parseInt(months, 10))
+                ? parseInt(months, 10)
+                : (this.projectionConfig.monthsToProject || 12);
 
             const currentBalances = await this.calculateCurrentBalances(db);
             let currentBalance = 0;
@@ -265,13 +312,17 @@ class AccountsManager {
                 }
             }
 
+            const label = accounts.length === allAccounts.length
+                ? 'Todas las cuentas'
+                : `${accounts.length} de ${allAccounts.length} cuentas`;
+
             return this.buildProjectionSeries({
-                label: 'Todas las cuentas',
+                label,
                 account: null,
                 accounts,
                 currentBalance,
                 historicalTransactions: allTx,
-                months,
+                months: horizon,
                 includePayrollAndRental: true
             }, db);
         } catch (error) {
@@ -305,7 +356,9 @@ class AccountsManager {
                 db, null, month, year, historicalTransactions
             );
 
-            const seasonalFactor = this.projectionConfig.seasonalFactors[month] || 1.0;
+            const seasonalFactor = this.projectionConfig.includeSeasonality
+                ? (this.projectionConfig.seasonalFactors[month] || 1.0)
+                : 1.0;
             const adjustedExpenses = expectedExpenses * seasonalFactor;
 
             projectedBalance = projectedBalance + expectedIncome - adjustedExpenses;
@@ -370,22 +423,21 @@ class AccountsManager {
             averageIncome = expectedRecurring + expectedOneTime;
         }
 
-        // Añadir nóminas y alquileres conocidos (solo una vez en proyección total)
-        let additionalIncome = 0;
+        // Añadir nómina prevista y alquiler si están disponibles
         if (includePayrollAndRental) {
             const payroll = await db.getPayrollByMonth(month, year);
             if (payroll) {
                 const legacy = (window.app?.payrollManager || new PayrollManager()).toLegacyShape(payroll);
-                additionalIncome += legacy?.neto?.final || 0;
+                averageIncome += Number(legacy?.neto?.final) || 0;
             }
 
             const rental = await db.getRentalByMonth(month, year);
-            if (rental) {
-                additionalIncome += rental.netIncome.netRental;
+            if (rental && rental.netIncome?.netRental) {
+                averageIncome += rental.netIncome.netRental;
             }
         }
 
-        return averageIncome + additionalIncome;
+        return averageIncome;
     }
 
     // Calcular gastos mensuales esperados
@@ -706,9 +758,16 @@ class AccountsManager {
 
     // Crear CSV
     createCSV(headers, rows) {
+        const escapeCell = (val) => {
+            const s = String(val ?? '');
+            if (/[",\r\n]/.test(s)) {
+                return `"${s.replace(/"/g, '""')}"`;
+            }
+            return s;
+        };
         const csvContent = [
-            headers.join(','),
-            ...rows.map(row => row.join(','))
+            headers.map(escapeCell).join(','),
+            ...rows.map(row => row.map(escapeCell).join(','))
         ].join('\n');
         
         return csvContent;

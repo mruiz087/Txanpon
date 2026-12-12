@@ -437,7 +437,14 @@ class UIManager {
 
     // Formatear fecha
     formatDate(dateString) {
-        return new Date(dateString).toLocaleDateString('es-ES');
+        if (!dateString) return '';
+        const s = String(dateString).split('T')[0];
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+        if (m) {
+            return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).toLocaleDateString('es-ES');
+        }
+        const d = new Date(dateString);
+        return Number.isNaN(d.getTime()) ? String(dateString) : d.toLocaleDateString('es-ES');
     }
 
     // Ordenar tabla

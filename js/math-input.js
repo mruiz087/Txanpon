@@ -6,6 +6,8 @@ class MathInputEvaluator {
         this._observer = null;
         this._errorHintEl = null;
         this._errorTimer = null;
+        this._previewEl = null;
+        this._previewTarget = null;
     }
 
     /**
@@ -252,6 +254,9 @@ class MathInputEvaluator {
             if (el.hasAttribute('step')) el.dataset.mathOrigStep = el.getAttribute('step');
             if (el.hasAttribute('min')) el.dataset.mathOrigMin = el.getAttribute('min');
             if (el.hasAttribute('max')) el.dataset.mathOrigMax = el.getAttribute('max');
+            if (el.hasAttribute('inputmode') && el.dataset.mathOrigInputmode === undefined) {
+                el.dataset.mathOrigInputmode = el.getAttribute('inputmode');
+            }
         }
         if (!this.isManagedInput(el)) return;
 
@@ -259,8 +264,12 @@ class MathInputEvaluator {
             if (el.type !== 'text') {
                 el.type = 'text';
             }
-            el.setAttribute('inputmode', 'decimal');
+            // Usar teclado completo en móvil para permitir operadores (+, -, *, /, paréntesis)
+            el.setAttribute('inputmode', 'text');
+            el.setAttribute('enterkeyhint', 'done');
             el.setAttribute('autocomplete', 'off');
+            el.setAttribute('autocorrect', 'off');
+            el.setAttribute('spellcheck', 'false');
         } else if (el.dataset.mathOrigType === 'number') {
             if (el.type !== 'number') {
                 // Normalizar antes de volver a type="number" por si quedara coma o expresión
@@ -275,7 +284,12 @@ class MathInputEvaluator {
                 }
                 el.type = 'number';
             }
-            el.removeAttribute('inputmode');
+            if (el.dataset.mathOrigInputmode !== undefined) {
+                el.setAttribute('inputmode', el.dataset.mathOrigInputmode);
+            } else {
+                el.removeAttribute('inputmode');
+            }
+            el.removeAttribute('enterkeyhint');
         }
     }
 
@@ -287,6 +301,9 @@ class MathInputEvaluator {
 
     setEnabled(enabled) {
         this.enabled = !!enabled;
+        if (!this.enabled) {
+            this._hideLivePreview();
+        }
         if (typeof document !== 'undefined') {
             this.initGlobalListeners();
             this.refreshAllInputs(document);
@@ -328,16 +345,80 @@ class MathInputEvaluator {
         }
     }
 
-    evaluateField(el, { emitEvents = true } = {}) {
+    _hideLivePreview() {
+        if (this._previewEl) {
+            this._previewEl.remove();
+            this._previewEl = null;
+        }
+        this._previewTarget = null;
+    }
+
+    _positionLivePreview(el) {
+        if (!this._previewEl || !el || typeof el.getBoundingClientRect !== 'function') return;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width && !rect.height) {
+            this._hideLivePreview();
+            return;
+        }
+        const placeAbove = (window.innerHeight - rect.bottom) < 44 && rect.top > 44;
+        const top = placeAbove ? Math.max(8, rect.top - 32) : (rect.bottom + 4);
+        const left = Math.max(8, Math.min(window.innerWidth - 180, rect.left));
+        this._previewEl.style.top = `${top}px`;
+        this._previewEl.style.left = `${left}px`;
+    }
+
+    _updateLivePreview(el) {
+        if (!this.enabled || !this.isManagedInput(el) || typeof document === 'undefined') {
+            this._hideLivePreview();
+            return;
+        }
+        const raw = String(el.value ?? '').trim();
+        if (!raw) {
+            el.dataset.mathLastValidValue = '';
+            this._hideLivePreview();
+            return;
+        }
+        if (!this.hasArithmeticExpression(raw)) {
+            try {
+                const n = this.evaluate(raw);
+                el.dataset.mathLastValidValue = this.formatForInput(el, n);
+            } catch { /* esperar a completar entrada */ }
+            this._hideLivePreview();
+            return;
+        }
+
+        if (!this._previewEl) {
+            const badge = document.createElement('div');
+            badge.setAttribute('aria-live', 'polite');
+            document.body.appendChild(badge);
+            this._previewEl = badge;
+        }
+        this._previewTarget = el;
+
+        try {
+            const num = this.evaluate(raw);
+            const formatted = this.formatForInput(el, num);
+            this._previewEl.className = 'fixed z-[105] px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-mono tabular-nums font-semibold shadow-md pointer-events-none';
+            this._previewEl.textContent = `= ${formatted}`;
+        } catch {
+            this._previewEl.className = 'fixed z-[105] px-2.5 py-1 rounded-lg bg-slate-700/95 dark:bg-slate-200/95 text-slate-200 dark:text-slate-700 text-xs font-mono tabular-nums shadow-sm pointer-events-none';
+            this._previewEl.textContent = '= …';
+        }
+        this._positionLivePreview(el);
+    }
+
+    evaluateField(el, { emitEvents = true, restoreOnError = false } = {}) {
         if (!this.enabled || !this.isManagedInput(el)) return { changed: false, ok: true };
         const raw = String(el.value ?? '').trim();
         if (!raw) {
+            el.dataset.mathLastValidValue = '';
             this._clearInputError(el);
             return { changed: false, ok: true };
         }
         const hadExpr = this.hasArithmeticExpression(raw);
         const hadComma = raw.includes(',');
         if (!hadExpr && !hadComma) {
+            el.dataset.mathLastValidValue = el.value;
             this._clearInputError(el);
             return { changed: false, ok: true };
         }
@@ -346,6 +427,7 @@ class MathInputEvaluator {
             const num = this.evaluate(raw);
             const formatted = this.formatForInput(el, num);
             this._clearInputError(el);
+            el.dataset.mathLastValidValue = formatted;
             const changed = formatted !== el.value;
             el.value = formatted;
             if (emitEvents && (changed || hadExpr || hadComma)) {
@@ -354,7 +436,19 @@ class MathInputEvaluator {
             }
             return { changed: changed || hadExpr || hadComma, hadExpr, ok: true, value: Number(formatted) };
         } catch (err) {
-            this._showInputError(el, err.message || 'Operación no válida');
+            if (restoreOnError) {
+                const fallback = el.dataset.mathLastValidValue ?? '';
+                if (el.value !== fallback) {
+                    el.value = fallback;
+                    if (emitEvents) {
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+                this._showInputError(el, `${err.message || 'Operación no válida'} (valor restaurado)`);
+            } else {
+                this._showInputError(el, err.message || 'Operación no válida');
+            }
             return { changed: false, hadExpr, ok: false, error: err.message };
         }
     }
@@ -362,6 +456,19 @@ class MathInputEvaluator {
     initGlobalListeners() {
         if (this._bound || typeof document === 'undefined') return;
         this._bound = true;
+
+        document.addEventListener('focusin', (e) => {
+            if (!this.enabled) return;
+            const target = e.target;
+            if (!this.isManagedInput(target)) return;
+            const raw = String(target.value ?? '').trim();
+            if (!raw) {
+                target.dataset.mathLastValidValue = '';
+            } else if (!this.hasArithmeticExpression(raw)) {
+                target.dataset.mathLastValidValue = target.value;
+            }
+            this._updateLivePreview(target);
+        }, true);
 
         document.addEventListener('keydown', (e) => {
             if (!this.enabled || e.key !== 'Enter') return;
@@ -371,7 +478,8 @@ class MathInputEvaluator {
             if (!raw) return;
             if (this.hasArithmeticExpression(raw) || raw.includes(',')) {
                 e.preventDefault();
-                this.evaluateField(target, { emitEvents: true });
+                const res = this.evaluateField(target, { emitEvents: true, restoreOnError: false });
+                if (res.ok) this._hideLivePreview();
             }
         }, true);
 
@@ -379,7 +487,8 @@ class MathInputEvaluator {
             if (!this.enabled) return;
             const target = e.target;
             if (!this.isManagedInput(target)) return;
-            this.evaluateField(target, { emitEvents: true });
+            this._hideLivePreview();
+            this.evaluateField(target, { emitEvents: true, restoreOnError: true });
         }, true);
 
         document.addEventListener('submit', (e) => {
@@ -387,7 +496,7 @@ class MathInputEvaluator {
             const inputs = e.target.querySelectorAll('input');
             for (const inp of inputs) {
                 if (!this.isManagedInput(inp)) continue;
-                const res = this.evaluateField(inp, { emitEvents: true });
+                const res = this.evaluateField(inp, { emitEvents: true, restoreOnError: false });
                 if (!res.ok) {
                     e.preventDefault();
                     e.stopImmediatePropagation();
@@ -395,6 +504,7 @@ class MathInputEvaluator {
                     return;
                 }
             }
+            this._hideLivePreview();
         }, true);
 
         document.addEventListener('input', (e) => {
@@ -402,7 +512,18 @@ class MathInputEvaluator {
             if (target?.getAttribute?.('aria-invalid') === 'true') {
                 this._clearInputError(target);
             }
+            if (this.enabled && this.isManagedInput(target)) {
+                this._updateLivePreview(target);
+            }
         }, true);
+
+        if (typeof window !== 'undefined') {
+            const reposition = () => {
+                if (this._previewTarget) this._positionLivePreview(this._previewTarget);
+            };
+            window.addEventListener('scroll', reposition, { capture: true, passive: true });
+            window.addEventListener('resize', reposition, { passive: true });
+        }
 
         if (typeof MutationObserver !== 'undefined' && document.body) {
             this._observer = new MutationObserver((mutations) => {

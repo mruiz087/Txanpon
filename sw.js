@@ -1,8 +1,8 @@
 // Service Worker para PWA - Funcionalidad offline-first
 // Rutas relativas al directorio del SW (compatible con GitHub Pages /Txanpon/)
-const CACHE_NAME = 'txanpon-v1.6.2';
-const STATIC_CACHE = 'txanpon-static-v1.6.2';
-const DYNAMIC_CACHE = 'txanpon-dynamic-v1.6.2';
+const CACHE_NAME = 'txanpon-v1.6.5';
+const STATIC_CACHE = 'txanpon-static-v1.6.5';
+const DYNAMIC_CACHE = 'txanpon-dynamic-v1.6.5';
 
 const APP_BASE = new URL('./', self.location.href);
 
