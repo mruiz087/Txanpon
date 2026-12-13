@@ -12,46 +12,30 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
 
-    <!-- Typography: Plus Jakarta Sans (Display) + DM Sans (Body) + JetBrains Mono (Tabular Figures) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- pdf.js para importar tarifas de peaje -->
-    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-
-    <!-- Custom Tailwind Config -->
+    <!-- Apply saved/system dark theme synchronously before first paint (zero FOUC) -->
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
-                    },
-                    colors: {
-                        primary: '#2563eb',
-                        secondary: '#3b82f6',
-                        success: '#16a34a',
-                        warning: '#d97706',
-                        danger: '#dc2626',
-                        dark: '#0f172a',
-                        light: '#f8fafc'
-                    }
+        (function () {
+            try {
+                var stored = localStorage.getItem('theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (stored === 'dark' || (!stored && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.setAttribute('data-theme', 'dark');
                 }
-            }
-        }
+            } catch (e) {}
+        })();
     </script>
+
+    <!-- Local Typography: Plus Jakarta Sans (Display) + DM Sans (Body) + JetBrains Mono (Tabular Figures) -->
+    <link rel="stylesheet" href="vendor/fonts/fonts.css?v=1.6.8">
+
+    <!-- Compiled Static Tailwind CSS (Offline-ready, zero CDN FOUC) -->
+    <link rel="stylesheet" href="css/app.css?v=1.6.8">
+
+    <!-- Local Vendored Libraries (Offline-ready) -->
+    <script src="vendor/lucide.min.js?v=1.6.8"></script>
+    <script src="vendor/chart.umd.min.js?v=1.6.8"></script>
+    <script src="vendor/pdf.min.js?v=1.6.8"></script>
 
     <style>
         :root {
@@ -348,6 +332,65 @@
         input[type="number"].no-spinner {
             -moz-appearance: textfield;
         }
+
+        /* Subtle horizontal scroll edge indicator for wide tables (Declaración) */
+        .table-scroll-shell {
+            position: relative;
+        }
+        .table-scroll-fade-r,
+        .table-scroll-fade-l {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2.5rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.18s ease;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+        }
+        .table-scroll-fade-r {
+            right: 0;
+            justify-content: flex-end;
+            padding-right: 0.375rem;
+            background: linear-gradient(to left, rgba(255, 255, 255, 0.94) 22%, rgba(255, 255, 255, 0));
+        }
+        .table-scroll-fade-l {
+            left: 0;
+            width: 1.5rem;
+            background: linear-gradient(to right, rgba(255, 255, 255, 0.9) 15%, rgba(255, 255, 255, 0));
+        }
+        .dark .table-scroll-fade-r {
+            background: linear-gradient(to left, rgba(15, 23, 42, 0.94) 22%, rgba(15, 23, 42, 0));
+        }
+        .dark .table-scroll-fade-l {
+            background: linear-gradient(to right, rgba(15, 23, 42, 0.9) 15%, rgba(15, 23, 42, 0));
+        }
+        .table-scroll-shell.can-scroll-right .table-scroll-fade-r {
+            opacity: 1;
+        }
+        .table-scroll-shell.can-scroll-left .table-scroll-fade-l {
+            opacity: 1;
+        }
+        .table-scroll-cue {
+            width: 1.375rem;
+            height: 1.375rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+        }
+        .dark .table-scroll-cue {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: #334155;
+            color: #cbd5e1;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900/50 dark:selection:text-blue-100">
@@ -446,16 +489,9 @@
                 <div class="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <label for="yearSelector" class="sr-only">Año fiscal</label>
                     <select id="yearSelector" class="px-2.5 py-1.5 text-xs md:text-sm font-mono tabular-nums font-medium rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[36px]" title="Año fiscal"></select>
-                    <button type="button" id="manageYearsBtn" class="px-2 py-1.5 min-h-[36px] rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0" title="Gestionar y clonar ejercicios fiscales">
+                    <button type="button" id="manageYearsBtn" class="px-2.5 py-1.5 min-h-[36px] rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0" title="Gestionar y clonar ejercicios fiscales">
                         <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
                         <span class="hidden sm:inline">Ejercicios</span>
-                    </button>
-
-                    <button type="button" id="headerThemeBtn" class="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Cambiar tema">
-                        <i data-lucide="moon" data-theme-icon class="w-4 h-4"></i>
-                    </button>
-                    <button type="button" id="settingsBtnMobile" class="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Configuración">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
                     </button>
                 </div>
             </header>
@@ -499,18 +535,18 @@
 
                                 <form id="movimientoForm" class="space-y-5">
                                     <!-- Type Segmented Control -->
-                                    <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60">
-                                        <label class="tipo-seg-label relative flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg cursor-pointer text-sm font-medium transition-all">
+                                    <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70">
+                                        <label class="tipo-seg-label relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg cursor-pointer text-sm font-medium transition-all whitespace-nowrap">
                                             <input type="radio" name="tipoMovimiento" value="gasto" class="sr-only" checked>
                                             <i data-lucide="arrow-up-right" class="w-4 h-4 text-red-600 dark:text-red-400"></i>
                                             <span>Gasto</span>
                                         </label>
-                                        <label class="tipo-seg-label relative flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg cursor-pointer text-sm font-medium transition-all">
+                                        <label class="tipo-seg-label relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg cursor-pointer text-sm font-medium transition-all whitespace-nowrap">
                                             <input type="radio" name="tipoMovimiento" value="ingreso" class="sr-only">
                                             <i data-lucide="arrow-down-left" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
                                             <span>Ingreso</span>
                                         </label>
-                                        <label class="tipo-seg-label relative flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg cursor-pointer text-sm font-medium transition-all">
+                                        <label class="tipo-seg-label relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg cursor-pointer text-sm font-medium transition-all whitespace-nowrap">
                                             <input type="radio" name="tipoMovimiento" value="transferencia" class="sr-only">
                                             <i data-lucide="arrow-left-right" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
                                             <span>Transfer.</span>
@@ -519,10 +555,16 @@
 
                                     <!-- Hero Amount Input -->
                                     <div class="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4">
-                                        <label for="movimientoImporte" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" id="movimientoImporteLabel">Importe (€)</label>
+                                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                            <label for="movimientoImporte" class="block text-xs font-medium text-slate-500 dark:text-slate-400" id="movimientoImporteLabel">Importe (€)</label>
+                                            <span id="movimientoMathHint" class="hidden inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 dark:text-blue-400" title="Operaciones rápidas activadas en casillas numéricas">
+                                                <i data-lucide="calculator" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Acepta operaciones (ej. 12+4,5)</span>
+                                            </span>
+                                        </div>
                                         <div class="flex items-baseline gap-2">
                                             <span class="text-2xl sm:text-3xl font-mono font-semibold text-slate-400 dark:text-slate-500 select-none">€</span>
-                                            <input type="number" step="0.01" inputmode="decimal" id="movimientoImporte" class="no-spinner w-full bg-transparent text-3xl sm:text-4xl font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none placeholder:text-slate-300 dark:placeholder:text-slate-700" required placeholder="0.00" autofocus>
+                                            <input type="number" step="0.01" inputmode="decimal" id="movimientoImporte" class="no-spinner w-full bg-transparent text-3xl sm:text-4xl font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none placeholder:text-slate-300 dark:placeholder:text-slate-700" required placeholder="0,00" autofocus>
                                         </div>
                                         <p id="transferAmountHint" class="hidden text-xs text-blue-600 dark:text-blue-400 mt-2"></p>
                                     </div>
@@ -562,11 +604,11 @@
                                         <div id="movimientoSaldoResultanteTransfer" class="hidden text-[11px] font-mono tabular-nums px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 space-y-1"></div>
                                         <div id="transferJointFundingWrap" class="hidden pt-1">
                                             <p class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Aporte a cuenta conjunta</p>
-                                            <div id="transferJointFunding" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-slate-100 dark:bg-slate-800/70" role="group" aria-label="Tipo de aporte a conjunta">
-                                                <button type="button" data-joint-funding="mine" class="joint-funding-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-colors bg-primary text-white shadow-sm">
+                                            <div id="transferJointFunding" class="inline-flex items-center gap-1 rounded-xl border border-slate-200/80 dark:border-slate-700/70 p-1 bg-slate-100 dark:bg-slate-800/80" role="group" aria-label="Tipo de aporte a conjunta">
+                                                <button type="button" data-joint-funding="mine" class="joint-funding-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10">
                                                     Solo mío
                                                 </button>
-                                                <button type="button" data-joint-funding="shared" class="joint-funding-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-colors text-slate-600 dark:text-slate-300">
+                                                <button type="button" data-joint-funding="shared" class="joint-funding-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
                                                     Con pareja
                                                 </button>
                                             </div>
@@ -658,7 +700,7 @@
                                                     </div>
                                                     <div>
                                                         <label for="peajeCustomPrecio" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Precio (€)</label>
-                                                        <input type="number" step="0.01" min="0" id="peajeCustomPrecio" placeholder="0.00" class="w-full px-2.5 py-1.5 text-sm font-mono tabular-nums text-right border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                                        <input type="number" step="0.01" min="0" id="peajeCustomPrecio" placeholder="0,00" class="w-full px-2.5 py-1.5 text-sm font-mono tabular-nums text-right border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
                                                     </div>
                                                 </div>
                                                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -759,10 +801,10 @@
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2 mb-4">
                                     <input type="search" id="recentTxSearch" placeholder="Buscar por partida, nota..." class="flex-1 px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    <div id="recentTxTypeFilter" class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 shrink-0">
-                                        <button type="button" data-tx-filter="all" class="recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs">Todos</button>
-                                        <button type="button" data-tx-filter="expense" class="recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400">Gastos</button>
-                                        <button type="button" data-tx-filter="income" class="recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400">Ingr.</button>
+                                    <div id="recentTxTypeFilter" class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1 shrink-0">
+                                        <button type="button" data-tx-filter="all" class="recent-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10">Todos</button>
+                                        <button type="button" data-tx-filter="expense" class="recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">Gastos</button>
+                                        <button type="button" data-tx-filter="income" class="recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">Ingr.</button>
                                     </div>
                                 </div>
                                 <div id="recentTransactions" class="space-y-2 lg:max-h-[calc(100dvh-16rem)] lg:overflow-y-auto pr-0.5"></div>
@@ -788,11 +830,11 @@
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <div id="mesScopeToggle" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-1 bg-slate-100 dark:bg-slate-900" role="group" aria-label="Alcance de la vista mensual">
-                                    <button type="button" data-mes-scope="full" class="mes-scope-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap">
+                                <div id="mesScopeToggle" class="inline-flex items-center gap-1 rounded-xl border border-slate-200/80 dark:border-slate-700/70 p-1 bg-slate-100 dark:bg-slate-800/80" role="group" aria-label="Alcance de la vista mensual">
+                                    <button type="button" data-mes-scope="full" class="mes-scope-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap">
                                         Mes completo
                                     </button>
-                                    <button type="button" data-mes-scope="toToday" class="mes-scope-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap">
+                                    <button type="button" data-mes-scope="toToday" class="mes-scope-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap">
                                         Hasta hoy
                                     </button>
                                 </div>
@@ -1029,9 +1071,9 @@
                     <!-- Vista Estadísticas -->
                     <div id="estadisticasView" class="view-content hidden space-y-6">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div id="statsModeToggle" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-1 bg-slate-100 dark:bg-slate-900 w-fit" role="group">
-                                <button type="button" data-stats-mode="month" class="stats-mode-btn px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap">Mes</button>
-                                <button type="button" data-stats-mode="year" class="stats-mode-btn px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap">Año</button>
+                            <div id="statsModeToggle" class="inline-flex items-center gap-1 rounded-xl border border-slate-200/80 dark:border-slate-700/70 p-1 bg-slate-100 dark:bg-slate-800/80 w-fit" role="group">
+                                <button type="button" data-stats-mode="month" class="stats-mode-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap">Mes</button>
+                                <button type="button" data-stats-mode="year" class="stats-mode-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap">Año</button>
                             </div>
                             <div id="statsMonthNav" class="flex items-center gap-2">
                                 <button type="button" id="statsPrevMonthBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Periodo anterior">
@@ -1233,10 +1275,10 @@
                                     <p id="projectionSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Todas las cuentas · 12 meses</p>
                                 </div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <div id="projHorizonGroup" class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
-                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-colors" data-months="6">6m</button>
-                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-colors" data-months="12">12m</button>
-                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-colors" data-months="24">24m</button>
+                                    <div id="projHorizonGroup" class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 border border-slate-200/80 dark:border-slate-700/70">
+                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-all" data-months="6">6m</button>
+                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-all" data-months="12">12m</button>
+                                        <button type="button" class="proj-horizon-btn px-2.5 py-1 text-xs font-mono tabular-nums font-medium rounded-lg transition-all" data-months="24">24m</button>
                                     </div>
                                     <button type="button" id="toggleProjectionConfigBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap">
                                         <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
@@ -1321,11 +1363,11 @@
                     <div id="categoriasView" class="view-content hidden space-y-5">
                         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 mb-5 border-b border-slate-200 dark:border-slate-800">
-                                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 w-fit">
-                                    <button type="button" class="category-tab px-4 py-1.5 text-sm font-medium rounded-lg transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs" data-tab="expenses">
+                                <div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1 w-fit">
+                                    <button type="button" class="category-tab px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-tab="expenses">
                                         Gastos
                                     </button>
-                                    <button type="button" class="category-tab px-4 py-1.5 text-sm font-medium rounded-lg transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-tab="income">
+                                    <button type="button" class="category-tab px-4 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-tab="income">
                                         Ingresos
                                     </button>
                                 </div>
@@ -1355,11 +1397,11 @@
                             <!-- Top toolbar: Month nav + View mode toggle + Year actions -->
                             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
-                                        <button type="button" id="nominasModeMonthBtn" class="nominas-mode-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs" data-mode="month">
+                                    <div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1">
+                                        <button type="button" id="nominasModeMonthBtn" class="nominas-mode-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-mode="month">
                                             Mes a mes
                                         </button>
-                                        <button type="button" id="nominasModeSheetBtn" class="nominas-mode-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-mode="sheet">
+                                        <button type="button" id="nominasModeSheetBtn" class="nominas-mode-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-mode="sheet">
                                             Hoja anual (Ene–Dic)
                                         </button>
                                     </div>
@@ -1480,14 +1522,14 @@
                             </div>
 
                             <!-- Declaración Sub-Navigation Tabs -->
-                            <div id="rentaSubTabs" class="flex flex-wrap gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" role="tablist" aria-label="Secciones de Declaración">
-                                <button type="button" data-renta-tab="resumen" class="renta-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap" role="tab">Resumen y resultado</button>
-                                <button type="button" data-renta-tab="fuentes" class="renta-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap" role="tab">Trabajo, alquiler y ahorro</button>
-                                <button type="button" data-renta-tab="deducciones" class="renta-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap inline-flex items-center gap-1.5" role="tab">
+                            <div id="rentaSubTabs" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 w-fit max-w-full" role="tablist" aria-label="Secciones de Declaración">
+                                <button type="button" data-renta-tab="resumen" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Resumen y resultado</button>
+                                <button type="button" data-renta-tab="fuentes" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Trabajo, alquiler y ahorro</button>
+                                <button type="button" data-renta-tab="deducciones" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap inline-flex items-center gap-1.5" role="tab">
                                     <span>Deducciones</span>
                                     <span id="rentaPersonalSummaryTotal" class="text-[11px] font-mono tabular-nums opacity-80"></span>
                                 </button>
-                                <button type="button" data-renta-tab="escalas" class="renta-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap" role="tab">Escalas y tramos</button>
+                                <button type="button" data-renta-tab="escalas" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Escalas y tramos</button>
                             </div>
 
                             <!-- TAB 1: Resumen y Liquidación -->
@@ -1644,23 +1686,29 @@
                                                 </div>
                                             </div>
 
-                                            <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                                                <table class="w-full text-xs tabular-nums">
-                                                    <thead class="bg-slate-50 dark:bg-slate-950/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                                        <tr>
-                                                            <th class="py-2 px-2.5 text-left font-medium">Mes</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Capital mes</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Ingreso / Retirada (€)</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Interés (%)</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Extra bruto (€)</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Rto. Bruto</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Retención</th>
-                                                            <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Rto. Neto</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody id="rentaRemTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
-                                                    <tfoot id="rentaRemTableFoot" class="bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 font-semibold"></tfoot>
-                                                </table>
+                                            <div class="table-scroll-shell border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                                                <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                                                <div class="overflow-x-auto">
+                                                    <table class="w-full text-xs tabular-nums">
+                                                        <thead class="bg-slate-50 dark:bg-slate-950/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                                            <tr>
+                                                                <th class="py-2 px-2.5 text-left font-medium">Mes</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Capital mes</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Ingreso / Retirada (€)</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Interés (%)</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Extra bruto (€)</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Rto. Bruto</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Retención</th>
+                                                                <th class="py-2 px-2.5 text-right font-medium whitespace-nowrap">Rto. Neto</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="rentaRemTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+                                                        <tfoot id="rentaRemTableFoot" class="bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 font-semibold"></tfoot>
+                                                    </table>
+                                                </div>
+                                                <div class="table-scroll-fade-r" aria-hidden="true">
+                                                    <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                                                </div>
                                             </div>
                                         </div>
                                         <div id="rentaRemuneradaResumen" class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
@@ -1676,13 +1724,13 @@
                                             <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Situación personal y deducciones</h3>
                                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Deducciones Bizkaia agrupadas por bloque con topes, incompatibilidades y subtotales</p>
                                         </div>
-                                        <div class="flex flex-wrap gap-1.5" id="rentaDedBlockFilter">
-                                            <button type="button" data-ded-filter="all" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap">Todos</button>
-                                            <button type="button" data-ded-filter="personalFamiliar" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap">1. Personal</button>
-                                            <button type="button" data-ded-filter="viviendaEnergiaMovilidad" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap">2. Vivienda</button>
-                                            <button type="button" data-ded-filter="epsv" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap">3. EPSV</button>
-                                            <button type="button" data-ded-filter="mecenazgoInversionTrabajo" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap">4. Mecenazgo</button>
-                                            <button type="button" data-ded-filter="internacionalOtras" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap">5. Otras</button>
+                                        <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70" id="rentaDedBlockFilter">
+                                            <button type="button" data-ded-filter="all" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap">Todos</button>
+                                            <button type="button" data-ded-filter="personalFamiliar" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap">1. Personal</button>
+                                            <button type="button" data-ded-filter="viviendaEnergiaMovilidad" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap">2. Vivienda</button>
+                                            <button type="button" data-ded-filter="epsv" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap">3. EPSV</button>
+                                            <button type="button" data-ded-filter="mecenazgoInversionTrabajo" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap">4. Mecenazgo</button>
+                                            <button type="button" data-ded-filter="internacionalOtras" class="renta-ded-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap">5. Otras</button>
                                         </div>
                                     </div>
                                     <div class="space-y-4">
@@ -1692,7 +1740,9 @@
                                                 <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">1. Situación personal y familiar</span>
                                                 <span class="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400" data-ded-block="personalFamiliar">0,00 €</span>
                                             </div>
-                                            <div class="overflow-x-auto">
+                                            <div class="table-scroll-shell">
+                                                <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                                                <div class="overflow-x-auto">
                                                 <table class="w-full text-xs">
                                                     <thead class="text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800/70">
                                                         <tr>
@@ -1839,6 +1889,10 @@
                                                         </tr>
                                                     </tbody>
                                                 </table>
+                                                </div>
+                                                <div class="table-scroll-fade-r" aria-hidden="true">
+                                                    <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -1848,7 +1902,9 @@
                                                 <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">2. Vivienda, eficiencia energética y movilidad</span>
                                                 <span class="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400" data-ded-block="viviendaEnergiaMovilidad">0,00 €</span>
                                             </div>
-                                            <div class="overflow-x-auto">
+                                            <div class="table-scroll-shell">
+                                                <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                                                <div class="overflow-x-auto">
                                                 <table class="w-full text-xs">
                                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
                                                         <tr>
@@ -1971,6 +2027,10 @@
                                                         </tr>
                                                     </tbody>
                                                 </table>
+                                                </div>
+                                                <div class="table-scroll-fade-r" aria-hidden="true">
+                                                    <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -1980,7 +2040,9 @@
                                                 <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">3. Previsión social (EPSV preferentes y autónomos)</span>
                                                 <span class="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400" data-ded-block="epsv">0,00 €</span>
                                             </div>
-                                            <div class="overflow-x-auto">
+                                            <div class="table-scroll-shell">
+                                                <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                                                <div class="overflow-x-auto">
                                                 <table class="w-full text-xs">
                                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
                                                         <tr>
@@ -2011,6 +2073,10 @@
                                                         </tr>
                                                     </tbody>
                                                 </table>
+                                                </div>
+                                                <div class="table-scroll-fade-r" aria-hidden="true">
+                                                    <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -2020,7 +2086,9 @@
                                                 <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">4. Mecenazgo, participación laboral e inversión</span>
                                                 <span class="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400" data-ded-block="mecenazgoInversionTrabajo">0,00 €</span>
                                             </div>
-                                            <div class="overflow-x-auto">
+                                            <div class="table-scroll-shell">
+                                                <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                                                <div class="overflow-x-auto">
                                                 <table class="w-full text-xs">
                                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
                                                         <tr>
@@ -2124,6 +2192,10 @@
                                                         </tr>
                                                     </tbody>
                                                 </table>
+                                                </div>
+                                                <div class="table-scroll-fade-r" aria-hidden="true">
+                                                    <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -2133,7 +2205,9 @@
                                                 <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">5. Fiscalidad internacional, retenciones y otras</span>
                                                 <span class="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400" data-ded-block="internacionalOtras">0,00 €</span>
                                             </div>
-                                            <div class="overflow-x-auto">
+                                            <div class="table-scroll-shell">
+                                                <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                                                <div class="overflow-x-auto">
                                                 <table class="w-full text-xs">
                                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
                                                         <tr>
@@ -2184,6 +2258,10 @@
                                                         </tr>
                                                     </tbody>
                                                 </table>
+                                                </div>
+                                                <div class="table-scroll-fade-r" aria-hidden="true">
+                                                    <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -2296,6 +2374,10 @@
                 </div>
 
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
+                    <button type="button" id="mobileThemeBtn" class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="moon" data-theme-icon class="w-4 h-4 shrink-0"></i>
+                        <span data-theme-label>Modo oscuro</span>
+                    </button>
                     <button type="button" id="mobileSyncBtn" class="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
                         <span class="flex items-center gap-3">
                             <i data-lucide="cloud" class="w-4 h-4 shrink-0"></i>
@@ -2323,10 +2405,12 @@
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
-                <div id="mobileSummaryTabs" class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 grid grid-cols-3 gap-1.5 shrink-0">
-                    <button type="button" data-summary-tab="anio" class="mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors">Año Fiscal</button>
-                    <button type="button" data-summary-tab="nominas" class="mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors">Nóminas</button>
-                    <button type="button" data-summary-tab="declaracion" class="mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors">Declaración</button>
+                <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
+                    <div id="mobileSummaryTabs" class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70">
+                        <button type="button" data-summary-tab="anio" class="mobile-summary-tab flex-1 min-h-[40px] px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center whitespace-nowrap">Año Fiscal</button>
+                        <button type="button" data-summary-tab="nominas" class="mobile-summary-tab flex-1 min-h-[40px] px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center whitespace-nowrap">Nóminas</button>
+                        <button type="button" data-summary-tab="declaracion" class="mobile-summary-tab flex-1 min-h-[40px] px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center whitespace-nowrap">Declaración</button>
+                    </div>
                 </div>
                 <div id="mobileSummaryBody" class="flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] space-y-4"></div>
             </div>
@@ -2523,12 +2607,14 @@
                 </div>
 
                 <!-- Settings Navigation Tabs -->
-                <div id="settingsTabs" class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex items-center gap-1.5 overflow-x-auto shrink-0" role="tablist" aria-label="Categorías de configuración">
-                    <button type="button" data-settings-tab="general" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0" role="tab">General</button>
-                    <button type="button" data-settings-tab="cuentas" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0" role="tab">Cuentas y Registro</button>
-                    <button type="button" data-settings-tab="fiscal" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0" role="tab">Fiscalidad y Vistas</button>
-                    <button type="button" data-settings-tab="peajes" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0" role="tab">Peajes</button>
-                    <button type="button" data-settings-tab="datos" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0" role="tab">Sync y Datos</button>
+                <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-x-auto shrink-0">
+                    <div id="settingsTabs" class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 min-w-max" role="tablist" aria-label="Categorías de configuración">
+                        <button type="button" data-settings-tab="general" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">General</button>
+                        <button type="button" data-settings-tab="cuentas" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Cuentas y Registro</button>
+                        <button type="button" data-settings-tab="fiscal" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Fiscalidad y Vistas</button>
+                        <button type="button" data-settings-tab="peajes" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Peajes</button>
+                        <button type="button" data-settings-tab="datos" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Sync y Datos</button>
+                    </div>
                 </div>
 
                 <div class="p-5 overflow-y-auto flex-1 space-y-5">
@@ -3087,10 +3173,10 @@
 
                 <!-- Tabs internas del modal -->
                 <div class="px-5 pt-3 pb-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
-                    <div class="inline-flex rounded-xl bg-slate-200/70 dark:bg-slate-800 p-1 gap-1" role="tablist">
-                        <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs whitespace-nowrap" data-adjust-tab="general">Generales y trabajo</button>
-                        <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap" data-adjust-tab="scales">Escalas IRPF</button>
-                        <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap" data-adjust-tab="deductions">Deducciones y límites</button>
+                    <div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1" role="tablist">
+                        <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-adjust-tab="general">Generales y trabajo</button>
+                        <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-adjust-tab="scales">Escalas IRPF</button>
+                        <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-adjust-tab="deductions">Deducciones y límites</button>
                     </div>
                 </div>
 
@@ -3267,9 +3353,9 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div id="recurrentesFilterTabs" class="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 p-1 bg-white dark:bg-slate-900">
-                            <button type="button" data-rec-filter="active" class="rec-filter-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 whitespace-nowrap">Activas / Pausadas</button>
-                            <button type="button" data-rec-filter="all" class="rec-filter-btn px-3 py-1 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 whitespace-nowrap">Todas (incl. finalizadas)</button>
+                        <div id="recurrentesFilterTabs" class="inline-flex items-center gap-1 rounded-xl border border-slate-200/80 dark:border-slate-700/70 p-1 bg-slate-100 dark:bg-slate-800/80">
+                            <button type="button" data-rec-filter="active" class="rec-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10">Activas / Pausadas</button>
+                            <button type="button" data-rec-filter="all" class="rec-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">Todas (incl. finalizadas)</button>
                         </div>
                         <span id="recurrentesAsOfHint" class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400"></span>
                     </div>
@@ -3396,21 +3482,21 @@
 
     <!-- JavaScript Files -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="js/database.js?v=1.6.7"></script>
-    <script src="js/encryption.js?v=1.6.7"></script>
-    <script src="js/categories.js?v=1.6.7"></script>
-    <script src="js/math-input.js?v=1.6.7"></script>
-    <script src="js/tax-engine.js?v=1.6.7"></script>
-    <script src="js/payroll.js?v=1.6.7"></script>
-    <script src="js/rental.js?v=1.6.7"></script>
-    <script src="js/accounts.js?v=1.6.7"></script>
-    <script src="js/google-config.js?v=1.6.7"></script>
-    <script src="js/drive-sync.js?v=1.6.7"></script>
-    <script src="js/tolls.js?v=1.6.7"></script>
-    <script src="js/demo-data.js?v=1.6.7"></script>
-    <script src="js/app.js?v=1.6.7"></script>
-    <script src="js/ui.js?v=1.6.7"></script>
-    <script src="js/backup.js?v=1.6.7"></script>
-    <script src="js/main.js?v=1.6.7"></script>
+    <script src="js/database.js?v=1.6.8"></script>
+    <script src="js/encryption.js?v=1.6.8"></script>
+    <script src="js/categories.js?v=1.6.8"></script>
+    <script src="js/math-input.js?v=1.6.8"></script>
+    <script src="js/tax-engine.js?v=1.6.8"></script>
+    <script src="js/payroll.js?v=1.6.8"></script>
+    <script src="js/rental.js?v=1.6.8"></script>
+    <script src="js/accounts.js?v=1.6.8"></script>
+    <script src="js/google-config.js?v=1.6.8"></script>
+    <script src="js/drive-sync.js?v=1.6.8"></script>
+    <script src="js/tolls.js?v=1.6.8"></script>
+    <script src="js/demo-data.js?v=1.6.8"></script>
+    <script src="js/app.js?v=1.6.8"></script>
+    <script src="js/ui.js?v=1.6.8"></script>
+    <script src="js/backup.js?v=1.6.8"></script>
+    <script src="js/main.js?v=1.6.8"></script>
 </body>
 </html>

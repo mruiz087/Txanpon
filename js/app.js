@@ -257,6 +257,7 @@ class FinanzasApp {
             this.updateFeatureNavVisibility();
             this.renderQuickTemplatesBar();
             window.mathInput?.setEnabled(this.isSettingTruthy('mathExpressionsEnabled'));
+            this.updateRegistroMathHint();
 
             const isDemo = await this.demoManager?.isDemoActive(this.db);
             this.demoManager?.updateBannerUI(isDemo);
@@ -384,9 +385,11 @@ class FinanzasApp {
             this.showSettingsModal();
         });
 
-        // Tema rápido en sidebar y cabecera móvil
+        // Tema rápido en sidebar y menú Más móvil
         document.getElementById('sidebarThemeBtn')?.addEventListener('click', () => this.toggleThemeFromUI());
-        document.getElementById('headerThemeBtn')?.addEventListener('click', () => this.toggleThemeFromUI());
+        document.getElementById('mobileThemeBtn')?.addEventListener('click', () => {
+            this.toggleThemeFromUI();
+        });
 
         // Selector de año y gestor de ejercicios
         document.getElementById('yearSelector')?.addEventListener('change', (e) => {
@@ -496,8 +499,8 @@ class FinanzasApp {
             document.querySelectorAll('#recentTxTypeFilter .recent-filter-btn').forEach(b => {
                 const active = b.dataset.txFilter === filter;
                 b.className = active
-                    ? 'recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                    : 'recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+                    ? 'recent-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
+                    : 'recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
             });
             this.loadRecentTransactions();
         });
@@ -544,9 +547,6 @@ class FinanzasApp {
 
         // Configuración
         document.getElementById('settingsBtn')?.addEventListener('click', () => {
-            this.showSettingsModal();
-        });
-        document.getElementById('settingsBtnMobile')?.addEventListener('click', () => {
             this.showSettingsModal();
         });
 
@@ -949,6 +949,14 @@ class FinanzasApp {
         }
         await this.loadRecentTransactions();
         this.syncPeajePanelVisibility();
+        this.updateRegistroMathHint();
+    }
+
+    updateRegistroMathHint() {
+        const hint = document.getElementById('movimientoMathHint');
+        if (!hint) return;
+        const enabled = this.isSettingTruthy('mathExpressionsEnabled');
+        hint.classList.toggle('hidden', !enabled);
     }
 
     // Cargar vista mensual
@@ -996,13 +1004,12 @@ class FinanzasApp {
     }
 
     updateStatsModeToggleUI() {
+        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
         document.querySelectorAll('.stats-mode-btn').forEach((btn) => {
             const active = btn.dataset.statsMode === this.statsMode;
-            btn.classList.toggle('bg-primary', active);
-            btn.classList.toggle('text-white', active);
-            btn.classList.toggle('shadow-sm', active);
-            btn.classList.toggle('text-slate-600', !active);
-            btn.classList.toggle('dark:text-slate-300', !active);
+            btn.classList.remove(...activeCls, ...inactiveCls, 'bg-primary', 'text-white', 'shadow-sm', 'dark:text-slate-300');
+            btn.classList.add(...(active ? activeCls : inactiveCls));
         });
         const monthNav = document.getElementById('statsMonthNav');
         if (monthNav) monthNav.classList.remove('hidden');
@@ -2159,12 +2166,12 @@ class FinanzasApp {
             const scope = btn.dataset.mesScope;
             const active = scope === this.mesViewScope;
             btn.disabled = scope === 'toToday' && !canUseToday;
-            btn.className = 'mes-scope-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap ' + (
+            btn.className = 'mes-scope-btn px-3 py-1.5 text-xs sm:text-sm rounded-lg transition-all whitespace-nowrap ' + (
                 active
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
                     : btn.disabled
-                        ? 'text-slate-400 dark:text-slate-500 opacity-40 cursor-not-allowed'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'text-slate-400 dark:text-slate-500 opacity-40 cursor-not-allowed font-medium'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
             );
             if (scope === 'toToday') {
                 btn.title = canUseToday
@@ -2218,8 +2225,8 @@ class FinanzasApp {
         document.getElementById('nominasMonthlyPanel')?.classList.toggle('hidden', isSheet);
         document.getElementById('nominasSheetPanel')?.classList.toggle('hidden', !isSheet);
 
-        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
-        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100'];
+        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
         const mBtn = document.getElementById('nominasModeMonthBtn');
         const sBtn = document.getElementById('nominasModeSheetBtn');
         if (mBtn && sBtn) {
@@ -2629,16 +2636,16 @@ class FinanzasApp {
             const nullableAttr = fOpts.nullable ? ' data-nullable="true"' : '';
             const ringClass = isOverridden ? 'ring-1 ring-amber-400 bg-amber-50/40 dark:bg-amber-950/20' : '';
             const clearBtn = isOverridden
-                ? `<button type="button" class="nominas-clear-override-btn px-1.5 py-0.5 text-[11px] font-medium rounded-md text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-900/70" data-clear-month="${month}" data-clear-group="${group}" data-clear-key="${key}" title="Restaurar valor automático">↺</button>`
+                ? `<button type="button" class="nominas-clear-override-btn min-h-[28px] min-w-[28px] px-2 py-1 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1 text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-900/40 hover:bg-amber-200 dark:hover:bg-amber-900/70 transition-colors" data-clear-month="${month}" data-clear-group="${group}" data-clear-key="${key}" title="Restaurar valor automático">↺ Auto</button>`
                 : '';
 
             return `
             <div class="${fOpts.full ? 'sm:col-span-2' : ''}">
-                <div class="flex items-center justify-between gap-1 mb-1">
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400" for="nf_${group}_${key}">${label}${isOverridden ? ' <span class="text-amber-600">(propio)</span>' : ''}</label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-300" for="nf_${group}_${key}">${label}${isOverridden ? ' <span class="text-amber-600 dark:text-amber-400">(propio)</span>' : ''}</label>
                     ${clearBtn}
                 </div>
-                <input type="number" step="any" id="nf_${group}_${key}" class="nominas-field w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg tabular-nums ${ringClass} ${fOpts.highlight ? 'text-lg font-semibold' : ''}"
+                <input type="number" step="any" id="nf_${group}_${key}" class="nominas-field w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg tabular-nums ${ringClass} ${fOpts.highlight ? 'text-lg font-semibold' : ''}"
                     data-month="${month}" data-group="${group}" data-key="${key}"${nullableAttr}${defaultAttr}${placeholderAttr} value="${this._nominasFieldValue(displayVal)}">
             </div>`;
         };
@@ -2657,10 +2664,10 @@ class FinanzasApp {
 
         const monthNames = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         const statusPill = data.isSaved
-            ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">Guardada ✓</span>'
+            ? '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Guardada</span>'
             : (data.isInherited
-                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">Previsión · propuesta de ${monthNames[rec._inheritedFrom.month]}</span>`
-                : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Previsión sin guardar</span>');
+                ? `<span class="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-300"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Previsión · de ${monthNames[rec._inheritedFrom.month]}</span>`
+                : '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Previsión sin guardar</span>');
 
         const fmtVal = (v) => (v != null && Number.isFinite(Number(v)) ? this.formatCurrency(Number(v)) : '0,00 €');
 
@@ -2677,27 +2684,27 @@ class FinanzasApp {
         const totalExentosMes = dietasExentasTotal + kmExento + (Number(inp.otrosExentos) || 0);
 
         const kpiStrip = `
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-amber-200/70 dark:border-amber-800/40">
-                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-2.5 py-1.5">
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Total devengado</p>
-                    <p class="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">${fmtVal(res.totalDevengado)}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2.5 border-t border-amber-200/70 dark:border-amber-800/40">
+                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-3 py-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Total devengado</p>
+                    <p class="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">${fmtVal(res.totalDevengado)}</p>
                 </div>
-                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-2.5 py-1.5">
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Base SS</p>
-                    <p class="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">${fmtVal(res.totalBaseSS)}</p>
+                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-3 py-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Base SS</p>
+                    <p class="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">${fmtVal(res.totalBaseSS)}</p>
                 </div>
-                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-2.5 py-1.5">
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Base IRPF</p>
-                    <p class="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">${fmtVal(res.baseIRPF)}</p>
+                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-3 py-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Base IRPF</p>
+                    <p class="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">${fmtVal(res.baseIRPF)}</p>
                 </div>
-                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-2.5 py-1.5">
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Total deducciones</p>
-                    <p class="text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">${fmtVal(res.totalDeducciones)}</p>
+                <div class="bg-white/80 dark:bg-slate-900/60 rounded-lg px-3 py-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Total deducciones</p>
+                    <p class="text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5">${fmtVal(res.totalDeducciones)}</p>
                 </div>
             </div>`;
 
         wrap.innerHTML = `
-            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3.5 space-y-2.5">
+            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">${monthNames[month]} ${this.currentYear}</span>
                     ${statusPill}
@@ -2709,9 +2716,9 @@ class FinanzasApp {
             <!-- Bloque 1: Cuantías organizadas (todas colapsadas por defecto) -->
             <div class="space-y-3">
                 <details id="nominasSecBaseDetails" class="rounded-xl border border-gray-200 dark:border-gray-700 group" ${wasBaseOpen ? 'open' : ''}>
-                    <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 px-3.5 py-2.5 select-none flex items-center justify-between gap-2">
+                    <summary class="cursor-pointer text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 px-3.5 py-3 select-none flex items-center justify-between gap-2">
                         <span>1 · Salario base y retención</span>
-                        <span class="text-[11px] font-normal normal-case text-slate-500 dark:text-slate-400">${fmtVal(inp.sueldoBrutoAnual)}/año · ${Number(inp.irpfPct) || 0}% IRPF${inp.isExtra ? ' · Con extra' : ''}</span>
+                        <span class="text-xs font-normal text-slate-500 dark:text-slate-400 tabular-nums">${fmtVal(inp.sueldoBrutoAnual)}/año · ${Number(inp.irpfPct) || 0}% IRPF${inp.isExtra ? ' · Con extra' : ''}</span>
                     </summary>
                     <div class="px-3.5 pb-3.5 pt-2 border-t border-gray-100 dark:border-gray-800">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -2729,9 +2736,9 @@ class FinanzasApp {
                 </details>
 
                 <details id="nominasSecComplementosDetails" class="rounded-xl border border-gray-200 dark:border-gray-700 group" ${wasCompOpen ? 'open' : ''}>
-                    <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 px-3.5 py-2.5 select-none flex items-center justify-between gap-2">
+                    <summary class="cursor-pointer text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 px-3.5 py-3 select-none flex items-center justify-between gap-2">
                         <span>2 · Complementos y variaciones del mes</span>
-                        <span class="text-[11px] font-normal normal-case text-slate-500 dark:text-slate-400">${fmtVal((Number(inp.teletrabajo) || 0) + (Number(inp.upGourmet) || 0) + (Number(inp.atrasos) || 0) + (Number(inp.plusNoCotizable) || 0))}</span>
+                        <span class="text-xs font-normal text-slate-500 dark:text-slate-400 tabular-nums">${fmtVal((Number(inp.teletrabajo) || 0) + (Number(inp.upGourmet) || 0) + (Number(inp.atrasos) || 0) + (Number(inp.plusNoCotizable) || 0))}</span>
                     </summary>
                     <div class="px-3.5 pb-3.5 pt-2 border-t border-gray-100 dark:border-gray-800">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2744,9 +2751,9 @@ class FinanzasApp {
                 </details>
 
                 <details id="nominasSecDietasDetails" class="rounded-xl border border-gray-200 dark:border-gray-700 group" ${wasDietasOpen ? 'open' : ''}>
-                    <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 px-3.5 py-2.5 select-none flex items-center justify-between gap-2">
+                    <summary class="cursor-pointer text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 px-3.5 py-3 select-none flex items-center justify-between gap-2">
                         <span>3 · Dietas y kilometraje</span>
-                        <span class="text-[11px] font-normal normal-case text-slate-500 dark:text-slate-400">${(dietasGravadasTotal + dietasExentasTotal + kmGravado + kmExento) > 0 ? `Gravado: ${fmtVal(dietasGravadasTotal + kmGravado)} · Exento: ${fmtVal(dietasExentasTotal + kmExento)}` : '0,00 €'}</span>
+                        <span class="text-xs font-normal text-slate-500 dark:text-slate-400 tabular-nums">${(dietasGravadasTotal + dietasExentasTotal + kmGravado + kmExento) > 0 ? `Gravado: ${fmtVal(dietasGravadasTotal + kmGravado)} · Exento: ${fmtVal(dietasExentasTotal + kmExento)}` : '0,00 €'}</span>
                     </summary>
                     <div class="px-3.5 pb-3.5 pt-2 border-t border-gray-100 dark:border-gray-800">
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -3494,7 +3501,7 @@ class FinanzasApp {
                 const tone = row.isTotal
                     ? (isUnsavedPreview ? 'text-slate-700 dark:text-slate-200 font-semibold' : 'text-slate-900 dark:text-white font-semibold')
                     : (isUnsavedPreview ? 'text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-300');
-                return `<td class="w-[66px] min-w-[62px] max-w-[70px] px-1 py-1 text-right font-mono tabular-nums text-[11px] whitespace-nowrap ${cellGridCls} ${activeColTint} ${tone}">${text}</td>`;
+                return `<td class="w-[96px] min-w-[92px] max-w-[104px] px-2 py-1.5 text-right font-mono tabular-nums text-xs whitespace-nowrap ${cellGridCls} ${activeColTint} ${tone}">${text}</td>`;
             }
 
             let val;
@@ -3533,16 +3540,16 @@ class FinanzasApp {
                         : 'text-slate-900 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:ring-primary/70'));
 
             const clearAction = isOverridden && (row.kind === 'result' || row.kind === 'rateOverride' || (row.kind === 'input' && (row.nullable || row.key === 'ajusteDevengado')))
-                ? `<button type="button" class="nominas-sheet-clear-ov shrink-0 text-[10px] leading-none px-0.5 py-0.5 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100" data-month="${m}" data-group="${group}" data-key="${row.key}" title="Restaurar fórmula automática">↺</button>`
+                ? `<button type="button" class="nominas-sheet-clear-ov shrink-0 min-w-[24px] min-h-[26px] inline-flex items-center justify-center text-xs font-semibold rounded text-amber-700 dark:text-amber-300 hover:bg-amber-200/70 dark:hover:bg-amber-800/60 transition-colors" data-month="${m}" data-group="${group}" data-key="${row.key}" title="Restaurar fórmula automática">↺</button>`
                 : '';
 
             const defaultAttr = defVal != null ? ` data-default="${this.escapeHtml(String(defVal))}"` : '';
 
             return `
-                <td class="w-[66px] min-w-[62px] max-w-[70px] p-0 ${cellGridCls} ${tdBg}">
+                <td class="w-[96px] min-w-[92px] max-w-[104px] p-0 ${cellGridCls} ${tdBg}">
                     <div class="flex items-center">
                         <input type="number" step="any"
-                            class="nominas-sheet-cell w-full bg-transparent px-1 py-1 text-right text-[11px] font-mono tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:outline-none focus:ring-1 focus:ring-inset transition-colors ${inputTone}"
+                            class="nominas-sheet-cell w-full bg-transparent px-2 py-1.5 text-right text-xs font-mono tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:outline-none focus:ring-1 focus:ring-inset transition-colors ${inputTone}"
                             data-month="${m}" data-group="${group}" data-key="${row.key}"${row.nullable ? ' data-nullable="true"' : ''}${defaultAttr}
                             value="${fmtInputVal(val)}">
                         ${clearAction}
@@ -3551,7 +3558,7 @@ class FinanzasApp {
         };
 
         const renderRowTotal = (row) => {
-            const totalTdCls = 'sticky right-0 z-10 w-[90px] min-w-[86px] max-w-[94px] px-2 py-1 text-right font-mono tabular-nums text-[11px] border-b border-l border-slate-200 dark:border-slate-700 whitespace-nowrap shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]';
+            const totalTdCls = 'sticky right-0 z-10 w-[108px] min-w-[102px] max-w-[116px] px-2.5 py-1.5 text-right font-mono tabular-nums text-xs border-b border-l border-slate-200 dark:border-slate-700 whitespace-nowrap shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]';
             if (row.total === 'none') {
                 return `<td class="${totalTdCls} bg-slate-50/95 dark:bg-slate-900/95 text-slate-400 dark:text-slate-600">—</td>`;
             }
@@ -3577,14 +3584,14 @@ class FinanzasApp {
             const isCollapsed = Boolean(sec.hidden);
             const sectionHeader = `
                 <tr class="bg-slate-100/95 dark:bg-slate-800/95" data-nominas-sec-hdr="${sec.id}">
-                    <td colspan="14" class="px-2.5 py-1.5 border-y border-slate-200 dark:border-slate-700">
-                        <div class="sticky left-2.5 w-fit flex items-center gap-1.5">
+                    <td colspan="14" class="px-3 py-2 border-y border-slate-200 dark:border-slate-700">
+                        <div class="sticky left-3 w-fit flex items-center gap-2">
                             <button type="button" ${sec.collapsible ? 'id="nominasSheetParamsInlineBtn"' : ''}
                                 class="nominas-sheet-sec-toggle inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-primary dark:hover:text-blue-400 transition-colors"
                                 data-sec-id="${sec.id}">
-                                <span class="inline-block w-2.5 text-slate-400 text-[10px]">${isCollapsed ? '▸' : '▾'}</span>
+                                <span class="inline-block w-3 text-slate-500 text-xs">${isCollapsed ? '▸' : '▾'}</span>
                                 <span>${this.escapeHtml(sec.title)}</span>
-                                <span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">· ${this.escapeHtml(sec.hint)}</span>
+                                <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">· ${this.escapeHtml(sec.hint)}</span>
                             </button>
                         </div>
                     </td>
@@ -3596,7 +3603,7 @@ class FinanzasApp {
                     : (row.isTotal ? 'bg-slate-100 dark:bg-slate-800' : 'bg-white dark:bg-slate-900');
                 return `
                 <tr class="${row.rowClass || 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors'}${isCollapsed ? ' hidden' : ''}" data-nominas-sec-row="${sec.id}" data-nominas-label="${this.escapeHtml(row.label.toLowerCase())}" title="${this.escapeHtml(row.rowTitle || row.label)}">
-                    <td class="sticky left-0 z-10 w-[170px] min-w-[160px] max-w-[175px] px-2.5 py-1 text-[11px] ${labelTone} ${stickyBg} border-b border-r border-slate-200 dark:border-slate-700 whitespace-nowrap shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] truncate" title="${this.escapeHtml(row.label)}">${this.escapeHtml(row.label)}</td>
+                    <td class="sticky left-0 z-10 w-[196px] min-w-[184px] max-w-[210px] px-3 py-1.5 text-xs ${labelTone} ${stickyBg} border-b border-r border-slate-200 dark:border-slate-700 whitespace-nowrap shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] truncate" title="${this.escapeHtml(row.label)}">${this.escapeHtml(row.label)}</td>
                     ${shortMonths.map((_, idx) => renderRowCell(row, idx + 1)).join('')}
                     ${renderRowTotal(row)}
                 </tr>`;
@@ -3606,56 +3613,56 @@ class FinanzasApp {
 
         const actionsRowHtml = `
             <tr class="bg-slate-50/90 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-700" data-nominas-actions-row="true">
-                <td class="sticky left-0 z-10 w-[170px] min-w-[160px] max-w-[175px] px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">Acciones mes</td>
+                <td class="sticky left-0 z-10 w-[196px] min-w-[184px] max-w-[210px] px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]">Acciones mes</td>
                 ${shortMonths.map((_, idx) => {
                     const m = idx + 1;
                     const rec = this.nominasCache[m];
                     const linkedTx = rec?.linkedTransactionId && (this.state.transactions || []).some((t) => t.id === rec.linkedTransactionId);
                     return `
-                    <td class="w-[66px] min-w-[62px] max-w-[70px] px-0.5 py-1 text-center border-r border-slate-200/70 dark:border-slate-800/80">
-                        <div class="inline-flex items-center justify-center gap-0.5">
-                            <button type="button" class="nominas-sheet-calc-btn px-1.5 py-0.5 text-[10px] font-medium rounded bg-primary text-white hover:bg-blue-700 transition-colors" data-month="${m}" title="Recalcular ${shortMonths[idx]}">Calc</button>
-                            <button type="button" class="nominas-sheet-income-btn px-1 py-0.5 text-[10px] font-medium rounded border transition-colors ${linkedTx ? 'border-emerald-500 text-emerald-700 dark:text-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200'}" data-month="${m}" title="${linkedTx ? 'Actualizar ingreso vinculado' : 'Añadir como ingreso'}">${linkedTx ? '✓' : '+'}</button>
-                            <button type="button" class="nominas-sheet-reset-btn px-1 py-0.5 text-[10px] rounded border border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30" data-month="${m}" title="Resetear mes">↺</button>
+                    <td class="w-[96px] min-w-[92px] max-w-[104px] px-1.5 py-1.5 text-center border-r border-slate-200/70 dark:border-slate-800/80">
+                        <div class="inline-flex items-center justify-center gap-1">
+                            <button type="button" class="nominas-sheet-calc-btn min-h-[28px] px-2 py-1 text-xs font-semibold rounded-md bg-primary text-white hover:bg-blue-700 transition-colors" data-month="${m}" title="Recalcular ${shortMonths[idx]}">Calc</button>
+                            <button type="button" class="nominas-sheet-income-btn min-h-[28px] min-w-[28px] px-1.5 py-1 text-xs font-semibold rounded-md border transition-colors ${linkedTx ? 'border-emerald-500 text-emerald-700 dark:text-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30' : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}" data-month="${m}" title="${linkedTx ? 'Actualizar ingreso vinculado' : 'Añadir como ingreso'}">${linkedTx ? '✓' : '+'}</button>
+                            <button type="button" class="nominas-sheet-reset-btn min-h-[28px] min-w-[28px] px-1.5 py-1 text-xs font-semibold rounded-md border border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors" data-month="${m}" title="Resetear mes">↺</button>
                         </div>
                     </td>`;
                 }).join('')}
-                <td class="sticky right-0 z-10 w-[90px] min-w-[86px] max-w-[94px] px-2 py-1.5 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]"></td>
+                <td class="sticky right-0 z-10 w-[108px] min-w-[102px] max-w-[116px] px-2.5 py-2 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]"></td>
             </tr>`;
 
         const anyCollapsed = ['cuantias', 'devengos', 'datos', 'deducciones', 'neto'].some((k) => this.nominasSheetCollapsed[k]) || !this.nominasSheetShowParams;
 
         wrap.innerHTML = `
-            <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-white dark:bg-slate-900">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-white dark:bg-slate-900">
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:divide-x sm:divide-slate-200 dark:sm:divide-slate-800">
                     <div class="sm:pr-3">
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Neto anual (12m)</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 block">Neto anual (12m)</span>
                         <span class="text-sm font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">${fmtEur(annualNeto)}</span>
                     </div>
                     <div class="sm:px-3">
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total devengado</span>
-                        <span class="text-xs font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">${fmtEur(annualDevengado)}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 block">Total devengado</span>
+                        <span class="text-sm font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">${fmtEur(annualDevengado)}</span>
                     </div>
                     <div class="sm:px-3">
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Base IRPF anual</span>
-                        <span class="text-xs font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">${fmtEur(annualBaseIRPF)}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 block">Base IRPF anual</span>
+                        <span class="text-sm font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">${fmtEur(annualBaseIRPF)}</span>
                     </div>
                     <div class="sm:px-3">
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">IRPF retenido</span>
-                        <span class="text-xs font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">${fmtEur(annualIRPF)}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 block">IRPF retenido</span>
+                        <span class="text-sm font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">${fmtEur(annualIRPF)}</span>
                     </div>
                     <div class="sm:pl-3">
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total deducciones</span>
-                        <span class="text-xs font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">${fmtEur(annualDed)}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 block">Total deducciones</span>
+                        <span class="text-sm font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">${fmtEur(annualDed)}</span>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="text-slate-500 dark:text-slate-400 whitespace-nowrap text-[11px]">Guardados: <strong class="text-slate-800 dark:text-slate-200">${savedMonthsCount}/12</strong></span>
-                    <input type="search" id="nominasSheetSearchInput" value="${this.escapeHtml(this.nominasSheetSearchQuery || '')}" placeholder="Filtrar concepto..." class="px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-36 sm:w-44">
-                    <button type="button" id="nominasSheetToggleParamsBtn" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap shrink-0 transition-colors">
+                    <span class="text-slate-500 dark:text-slate-400 whitespace-nowrap text-xs">Guardados: <strong class="text-slate-800 dark:text-slate-200">${savedMonthsCount}/12</strong></span>
+                    <input type="search" id="nominasSheetSearchInput" value="${this.escapeHtml(this.nominasSheetSearchQuery || '')}" placeholder="Filtrar concepto..." class="px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-36 sm:w-44">
+                    <button type="button" id="nominasSheetToggleParamsBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap shrink-0 transition-colors">
                         ${this.nominasSheetShowParams ? 'Ocultar tarifas y %' : 'Mostrar tarifas y %'}
                     </button>
-                    <button type="button" id="nominasSheetExpandAllBtn" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap shrink-0 transition-colors">
+                    <button type="button" id="nominasSheetExpandAllBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium whitespace-nowrap shrink-0 transition-colors">
                         ${anyCollapsed ? 'Expandir todo' : 'Colapsar todo'}
                     </button>
                 </div>
@@ -3664,7 +3671,7 @@ class FinanzasApp {
                 <table class="w-full border-collapse text-left">
                     <thead class="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700">
                         <tr>
-                            <th class="sticky left-0 z-30 w-[170px] min-w-[160px] max-w-[175px] px-2.5 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] truncate">
+                            <th class="sticky left-0 z-30 w-[196px] min-w-[184px] max-w-[210px] px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)] truncate">
                                 Concepto · ${this.currentYear}
                             </th>
                             ${shortMonths.map((name, idx) => {
@@ -3672,14 +3679,14 @@ class FinanzasApp {
                                 const isSel = m === this.nominasMonth;
                                 const isCalc = Boolean(this.nominasCache[m]?.calculatedAt);
                                 return `
-                                <th class="w-[66px] min-w-[62px] max-w-[70px] px-0.5 py-1.5 text-center border-r border-slate-200/70 dark:border-slate-800 ${isSel ? 'bg-blue-50/80 dark:bg-blue-950/40' : ''}">
-                                    <button type="button" class="nominas-sheet-month-hdr hover:underline inline-flex flex-col items-center leading-tight w-full" data-month="${m}" title="Abrir ${name} en vista mensual">
+                                <th class="w-[96px] min-w-[92px] max-w-[104px] px-1.5 py-2 text-center border-r border-slate-200/70 dark:border-slate-800 ${isSel ? 'bg-blue-50/80 dark:bg-blue-950/40' : ''}">
+                                    <button type="button" class="nominas-sheet-month-hdr hover:underline inline-flex flex-col items-center leading-tight w-full py-0.5 rounded-md hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors" data-month="${m}" title="Abrir ${name} en vista mensual">
                                         <span class="text-xs font-semibold ${isSel ? 'text-primary dark:text-blue-400' : 'text-slate-800 dark:text-slate-100'}">${name}</span>
-                                        <span class="text-[10px] font-medium ${isCalc ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${isCalc ? 'Guardado' : 'Prev.'}</span>
+                                        <span class="text-[11px] font-medium ${isCalc ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${isCalc ? 'Guardado' : 'Prev.'}</span>
                                     </button>
                                 </th>`;
                             }).join('')}
-                            <th class="sticky right-0 z-30 w-[90px] min-w-[86px] max-w-[94px] px-2 py-2 text-right text-[11px] font-bold text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                            <th class="sticky right-0 z-30 w-[108px] min-w-[102px] max-w-[116px] px-2.5 py-2.5 text-right text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]">
                                 Total anual
                             </th>
                         </tr>
@@ -4241,6 +4248,7 @@ class FinanzasApp {
             this.setDeclaracionTab(this.activeDeclaracionTab || 'resumen');
             this.filterDeclaracionDeductions(this.activeDeclaracionDedFilter || 'all');
             await this.calculateAndDisplayTaxDeclaration();
+            this.bindHorizontalScrollIndicators(document.getElementById('declaracionView'));
 
         } catch (error) {
             console.error('Error cargando vista declaración:', error);
@@ -4248,12 +4256,53 @@ class FinanzasApp {
         }
     }
 
+    bindHorizontalScrollIndicators(rootEl = document) {
+        if (!rootEl) return;
+        const shells = rootEl.querySelectorAll('.table-scroll-shell');
+        shells.forEach((shell) => {
+            const scroller = shell.querySelector('.overflow-x-auto');
+            if (!scroller) return;
+            const update = () => {
+                const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+                const hasOverflow = maxScroll > 2;
+                shell.classList.toggle('can-scroll-left', hasOverflow && scroller.scrollLeft > 2);
+                shell.classList.toggle('can-scroll-right', hasOverflow && (scroller.scrollLeft < maxScroll - 2));
+            };
+            if (!scroller.dataset.scrollCueBound) {
+                scroller.dataset.scrollCueBound = '1';
+                scroller.addEventListener('scroll', update, { passive: true });
+                if (typeof ResizeObserver !== 'undefined') {
+                    const ro = new ResizeObserver(update);
+                    ro.observe(scroller);
+                    if (scroller.firstElementChild) ro.observe(scroller.firstElementChild);
+                }
+            }
+            update();
+        });
+        if (!this._scrollCueWindowResizeBound) {
+            this._scrollCueWindowResizeBound = true;
+            window.addEventListener('resize', () => this.refreshHorizontalScrollIndicators(document), { passive: true });
+        }
+    }
+
+    refreshHorizontalScrollIndicators(rootEl = document) {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('.table-scroll-shell').forEach((shell) => {
+            const scroller = shell.querySelector('.overflow-x-auto');
+            if (!scroller) return;
+            const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+            const hasOverflow = maxScroll > 2;
+            shell.classList.toggle('can-scroll-left', hasOverflow && scroller.scrollLeft > 2);
+            shell.classList.toggle('can-scroll-right', hasOverflow && (scroller.scrollLeft < maxScroll - 2));
+        });
+    }
+
     setDeclaracionTab(tabName = 'resumen') {
         const valid = ['resumen', 'fuentes', 'deducciones', 'escalas'];
         const target = valid.includes(tabName) ? tabName : 'resumen';
         this.activeDeclaracionTab = target;
-        const activeCls = ['bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
-        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
         document.querySelectorAll('#rentaSubTabs .renta-tab-btn').forEach((btn) => {
             const active = btn.dataset.rentaTab === target;
             btn.classList.remove(...activeCls, ...inactiveCls);
@@ -4263,16 +4312,17 @@ class FinanzasApp {
         document.querySelectorAll('#declaracionView .renta-tab-panel').forEach((panel) => {
             panel.classList.toggle('hidden', panel.dataset.rentaPanel !== target);
         });
+        requestAnimationFrame(() => this.refreshHorizontalScrollIndicators(document.getElementById('declaracionView')));
     }
 
     filterDeclaracionDeductions(blockKey = 'all') {
         const target = blockKey || 'all';
         this.activeDeclaracionDedFilter = target;
-        const activeCls = ['bg-blue-600', 'text-white'];
-        const inactiveCls = ['bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700'];
+        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
         document.querySelectorAll('#rentaDedBlockFilter .renta-ded-filter-btn').forEach((btn) => {
             const active = btn.dataset.dedFilter === target;
-            btn.classList.remove(...activeCls, ...inactiveCls);
+            btn.classList.remove(...activeCls, ...inactiveCls, 'bg-blue-600', 'text-white', 'bg-slate-100', 'dark:bg-slate-800', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
             btn.classList.add(...(active ? activeCls : inactiveCls));
         });
         document.querySelectorAll('#rentaPersonalDetails [data-ded-block]').forEach((badgeEl) => {
@@ -4281,6 +4331,7 @@ class FinanzasApp {
             const match = target === 'all' || badgeEl.dataset.dedBlock === target;
             card.classList.toggle('hidden', !match);
         });
+        requestAnimationFrame(() => this.refreshHorizontalScrollIndicators(document.getElementById('declaracionView')));
     }
 
     renderRemuneradaMonthlyTable(remSummary) {
@@ -4871,8 +4922,8 @@ class FinanzasApp {
         modal.querySelectorAll('.renta-adjust-tab-btn').forEach(btn => {
             const active = btn.dataset.adjustTab === tab;
             btn.className = active
-                ? 'renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs whitespace-nowrap'
-                : 'renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap';
+                ? 'renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
+                : 'renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
         });
         document.getElementById('rentaAdjustPanelGeneral')?.classList.toggle('hidden', tab !== 'general');
         document.getElementById('rentaAdjustPanelScales')?.classList.toggle('hidden', tab !== 'scales');
@@ -5155,8 +5206,8 @@ class FinanzasApp {
         if (this._categoryListenersBound) return;
         this._categoryListenersBound = true;
 
-        const activeTabCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
-        const inactiveTabCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100'];
+        const activeTabCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveTabCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
 
         document.querySelectorAll('.category-tab').forEach(tab => {
             tab.addEventListener('click', (e) => {
@@ -6297,8 +6348,8 @@ class FinanzasApp {
             }
         }
 
-        const activeSegCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
-        const inactiveSegCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+        const activeSegCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveSegCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
 
         radioLabels.forEach(radio => {
             const label = radio.closest('label');
@@ -6432,13 +6483,11 @@ class FinanzasApp {
     updateTransferJointFundingUI() {
         document.querySelectorAll('.joint-funding-btn').forEach((btn) => {
             const active = btn.dataset.jointFunding === this.transferJointFunding;
-            btn.classList.toggle('bg-primary', active);
-            btn.classList.toggle('text-white', active);
-            btn.classList.toggle('shadow-sm', active);
-            btn.classList.toggle('text-gray-600', !active);
-            btn.classList.toggle('dark:text-gray-300', !active);
-            btn.classList.toggle('hover:bg-gray-100', !active);
-            btn.classList.toggle('dark:hover:bg-gray-700', !active);
+            btn.className = 'joint-funding-btn px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap ' + (
+                active
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
+            );
         });
     }
 
@@ -10318,6 +10367,7 @@ class FinanzasApp {
                 if (idx >= 0) this.state.settings[idx].value = enabled;
                 else this.state.settings.push({ key: 'mathExpressionsEnabled', value: enabled });
                 window.mathInput?.setEnabled(enabled);
+                this.updateRegistroMathHint();
                 this.showToast(`Operaciones en casillas ${enabled ? 'activadas' : 'desactivadas'}`, 'info');
             });
             coherenceToggle?.addEventListener('change', async (e) => {
@@ -10393,8 +10443,8 @@ class FinanzasApp {
         const valid = ['general', 'cuentas', 'fiscal', 'peajes', 'datos'];
         const target = valid.includes(tabName) ? tabName : 'general';
         this.activeSettingsTab = target;
-        const activeCls = ['bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
-        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
         document.querySelectorAll('#settingsTabs .settings-tab-btn').forEach((btn) => {
             const active = btn.dataset.settingsTab === target;
             btn.classList.remove(...activeCls, ...inactiveCls);
@@ -10524,9 +10574,11 @@ class FinanzasApp {
 
         document.querySelectorAll('#mobileSummaryTabs .mobile-summary-tab').forEach((btn) => {
             const active = btn.dataset.summaryTab === tab;
-            btn.className = active
-                ? 'mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors bg-blue-600 text-white'
-                : 'mobile-summary-tab min-h-[44px] px-2 py-1.5 text-xs font-semibold rounded-xl transition-colors text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800';
+            btn.className = 'mobile-summary-tab flex-1 min-h-[40px] px-2.5 py-1.5 text-xs rounded-lg transition-all text-center whitespace-nowrap ' + (
+                active
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
+            );
         });
 
         if (!bodyEl) return;
@@ -11402,8 +11454,8 @@ class FinanzasApp {
 
     renderProjectionConfigControls(accounts = [], prefs = null) {
         const p = prefs || this.getProjectionPreferences();
-        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
-        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100'];
+        const activeCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
 
         document.querySelectorAll('.proj-horizon-btn').forEach((btn) => {
             const active = parseInt(btn.dataset.months, 10) === p.months;
@@ -12405,25 +12457,31 @@ class FinanzasApp {
                             <span class="text-xs font-bold text-blue-600 dark:text-blue-400">${this.formatCurrency(cuotaTotal || 0)}</span>
                         </div>
                     </div>
-                    <div class="overflow-x-auto px-3 py-2">
-                        <table class="w-full text-[11px]">
-                            <thead class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                <tr>
-                                    <th class="py-1 pr-2 text-left font-medium">Tramo</th>
-                                    <th class="py-1 px-2 text-right font-medium">Tipo</th>
-                                    <th class="py-1 px-2 text-right font-medium">Base</th>
-                                    <th class="py-1 pl-2 text-right font-medium">Cuota</th>
-                                </tr>
-                            </thead>
-                            <tbody>${rows}</tbody>
-                            <tfoot class="border-t border-slate-200 dark:border-slate-700 font-semibold text-slate-800 dark:text-slate-100">
-                                <tr>
-                                    <td colspan="2" class="pt-1.5 pr-2">Total base aplicada</td>
-                                    <td class="pt-1.5 px-2 text-right font-mono tabular-nums">${this.formatCurrency(baseTotal || 0)}</td>
-                                    <td class="pt-1.5 pl-2 text-right font-mono tabular-nums">${this.formatCurrency(cuotaTotal || 0)}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
+                    <div class="table-scroll-shell">
+                        <div class="table-scroll-fade-l" aria-hidden="true"></div>
+                        <div class="overflow-x-auto px-3 py-2">
+                            <table class="w-full text-[11px]">
+                                <thead class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                    <tr>
+                                        <th class="py-1 pr-2 text-left font-medium">Tramo</th>
+                                        <th class="py-1 px-2 text-right font-medium">Tipo</th>
+                                        <th class="py-1 px-2 text-right font-medium">Base</th>
+                                        <th class="py-1 pl-2 text-right font-medium">Cuota</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                                <tfoot class="border-t border-slate-200 dark:border-slate-700 font-semibold text-slate-800 dark:text-slate-100">
+                                    <tr>
+                                        <td colspan="2" class="pt-1.5 pr-2">Total base aplicada</td>
+                                        <td class="pt-1.5 px-2 text-right font-mono tabular-nums">${this.formatCurrency(baseTotal || 0)}</td>
+                                        <td class="pt-1.5 pl-2 text-right font-mono tabular-nums">${this.formatCurrency(cuotaTotal || 0)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        <div class="table-scroll-fade-r" aria-hidden="true">
+                            <span class="table-scroll-cue"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+                        </div>
                     </div>
                 </div>`;
         };
@@ -12444,6 +12502,8 @@ class FinanzasApp {
                 declaration.cuotaIntegraAhorro
             )
         ].join('');
+        this.bindHorizontalScrollIndicators(container);
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     hasUnsavedChanges() {
@@ -13646,8 +13706,8 @@ class FinanzasApp {
         document.querySelectorAll('#recurrentesFilterTabs .rec-filter-btn').forEach((btn) => {
             const active = btn.dataset.recFilter === this.recurrentesFilter;
             btn.className = active
-                ? 'rec-filter-btn px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 whitespace-nowrap'
-                : 'rec-filter-btn px-3 py-1 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 whitespace-nowrap';
+                ? 'rec-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
+                : 'rec-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
         });
 
         const visible = this.recurrentesFilter === 'all'

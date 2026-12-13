@@ -1,8 +1,8 @@
 // Service Worker para PWA - Funcionalidad offline-first
 // Rutas relativas al directorio del SW (compatible con GitHub Pages /Txanpon/)
-const CACHE_NAME = 'txanpon-v1.6.7';
-const STATIC_CACHE = 'txanpon-static-v1.6.7';
-const DYNAMIC_CACHE = 'txanpon-dynamic-v1.6.7';
+const CACHE_NAME = 'txanpon-v1.6.8';
+const STATIC_CACHE = 'txanpon-static-v1.6.8';
+const DYNAMIC_CACHE = 'txanpon-dynamic-v1.6.8';
 
 const APP_BASE = new URL('./', self.location.href);
 
@@ -17,6 +17,20 @@ const STATIC_ASSETS = [
     './index.html',
     './manifest.json',
     './favicon.ico',
+    './css/app.css',
+    './vendor/lucide.min.js',
+    './vendor/chart.umd.min.js',
+    './vendor/pdf.min.js',
+    './vendor/pdf.worker.min.js',
+    './vendor/fonts/fonts.css',
+    './vendor/fonts/dm-sans-italic-400-700-latin-ext.woff2',
+    './vendor/fonts/dm-sans-italic-400-700-latin.woff2',
+    './vendor/fonts/dm-sans-normal-400-700-latin-ext.woff2',
+    './vendor/fonts/dm-sans-normal-400-700-latin.woff2',
+    './vendor/fonts/jetbrains-mono-normal-400-latin-ext.woff2',
+    './vendor/fonts/jetbrains-mono-normal-400-latin.woff2',
+    './vendor/fonts/plus-jakarta-sans-normal-500-latin-ext.woff2',
+    './vendor/fonts/plus-jakarta-sans-normal-500-latin.woff2',
     './js/database.js',
     './js/encryption.js',
     './js/categories.js',
@@ -193,8 +207,8 @@ function isStaticAsset(request) {
            request.destination === 'style' ||
            request.destination === 'image' ||
            request.destination === 'font' ||
-           request.url.includes('cdn.tailwindcss.com') ||
-           request.url.includes('unpkg.com/lucide') ||
+           request.url.includes('/css/') ||
+           request.url.includes('/vendor/') ||
            request.url.endsWith('/manifest.json') ||
            request.url.includes('manifest.json');
 }
