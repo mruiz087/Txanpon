@@ -158,6 +158,18 @@ class TollsManager {
         return !!(data && data.prices && Object.keys(data.prices).length);
     }
 
+    getImportedYears() {
+        return Object.keys(this.tariffs?.years || {})
+            .map((y) => parseInt(y, 10))
+            .filter((y) => Number.isFinite(y) && this.hasTariffs(y))
+            .sort((a, b) => b - a);
+    }
+
+    hasAnyTariffsOtherThan(year) {
+        const target = Number(year);
+        return this.getImportedYears().some((y) => y !== target);
+    }
+
     getStations(year) {
         const data = this.getYearData(year);
         if (!data) return [];

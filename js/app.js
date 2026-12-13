@@ -48,6 +48,8 @@ class FinanzasApp {
             this.anioSearchQuery = '';
             this.nominasSheetSearchQuery = '';
             this.expandedAccountIds = new Set();
+            this.accountsFilter = 'active';
+            this._warnedMissingTollYears = new Set();
             this._annualCellContext = null;
             this.returnToViewAfterMovement = null;
             this.activeCategoryTab = 'expenses';
@@ -663,6 +665,19 @@ class FinanzasApp {
         document.getElementById('tollTariffFile')?.addEventListener('change', (e) => this.handleTollImport(e));
         document.getElementById('tollClearBtn')?.addEventListener('click', () => this.clearTollTariffs());
         document.getElementById('tollTariffYear')?.addEventListener('change', () => this.updateTollSettingsUI());
+        document.getElementById('peajeMissingYearGoSettingsBtn')?.addEventListener('click', () => {
+            const btn = document.getElementById('peajeMissingYearGoSettingsBtn');
+            const targetYear = parseInt(btn?.dataset?.tollYear, 10) || this.currentYear;
+            this.openTollSettingsForYear(targetYear);
+        });
+
+        // Guía de primeros pasos y filtro de cuentas
+        document.getElementById('dismissFirstUseGuideBtn')?.addEventListener('click', () => this.dismissFirstUseGuide());
+        document.getElementById('accountsStatusFilter')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-accounts-filter]');
+            if (!btn) return;
+            this.setAccountsFilter(btn.dataset.accountsFilter);
+        });
 
         // Nóminas
         document.getElementById('nominasConfigSaveBtn')?.addEventListener('click', () => this.saveNominasConfigFromUI());
@@ -950,6 +965,102 @@ class FinanzasApp {
         await this.loadRecentTransactions();
         this.syncPeajePanelVisibility();
         this.updateRegistroMathHint();
+        this.renderFirstUseGuide();
+    }
+
+    async dismissFirstUseGuide() {
+        await this.setSettingValue('firstUseGuideDismissed', true);
+        document.getElementById('firstUseGuideCard')?.classList.add('hidden');
+        this.notifyDriveDataChanged();
+    }
+
+    renderFirstUseGuide() {
+        const card = document.getElementById('firstUseGuideCard');
+        const stepsBox = document.getElementById('firstUseGuideSteps');
+        if (!card || !stepsBox) return;
+
+        const isDismissed = this.isSettingTruthy('firstUseGuideDismissed');
+        const isDemo = this.isSettingTruthy('demoDataActive');
+        const realTxCount = (this.state?.transactions || []).filter((t) => t && !t.isClosingAdjustment).length;
+
+        if (isDismissed || isDemo || realTxCount > 0) {
+            card.classList.add('hidden');
+            return;
+        }
+
+        const accounts = this.state?.accounts || [];
+        const hasConfiguredAccount = accounts.length > 1 || accounts.some((acc) => {
+            const name = (acc?.name || '').trim();
+            const bank = (acc?.bank || '').trim();
+            const initial = Number(acc?.initialBalance) || 0;
+            return (name && name !== 'Cuenta Principal') || bank.length > 0 || initial !== 0 || !!acc?.isJoint;
+        });
+        const hasReviewedCategories = this.isSettingTruthy('onboardingReviewedCategories');
+        const hasEnabledModules = this.isFeatureTabEnabled('nominas') || this.isFeatureTabEnabled('declaracion');
+
+        const steps = [
+            {
+                num: '1',
+                title: 'Configura tu cuenta principal',
+                desc: 'Ajusta el nombre, banco y saldo inicial en Cuentas.',
+                done: hasConfiguredAccount,
+                actionLabel: hasConfiguredAccount ? 'Ver cuentas' : 'Ir a Cuentas',
+                onClickKey: 'accounts'
+            },
+            {
+                num: '2',
+                title: 'Revisa tus categorías',
+                desc: 'Comprueba o adapta grupos y subcategorías a tu gusto.',
+                done: hasReviewedCategories,
+                actionLabel: hasReviewedCategories ? 'Ver categorías' : 'Revisar categorías',
+                onClickKey: 'categories'
+            },
+            {
+                num: '3',
+                title: 'Activa Nóminas o Renta',
+                desc: 'Opcional si quieres calcular nóminas y declaración de Bizkaia.',
+                done: hasEnabledModules,
+                actionLabel: hasEnabledModules ? 'Configurar' : 'Activar módulos',
+                onClickKey: 'modules'
+            }
+        ];
+
+        stepsBox.innerHTML = steps.map((step) => `
+            <div class="rounded-xl border ${step.done ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40'} p-3.5 flex flex-col justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-mono tabular-nums font-semibold ${step.done ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}">
+                            Paso ${step.num}${step.done ? ' · Listo' : ''}
+                        </span>
+                        ${step.done ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>' : ''}
+                    </div>
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">${this.escapeHtml(step.title)}</h3>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${this.escapeHtml(step.desc)}</p>
+                </div>
+                <div>
+                    <button type="button" data-guide-action="${step.onClickKey}" class="w-full sm:w-auto px-3 py-1.5 text-xs font-medium rounded-lg border ${step.done ? 'border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'} transition-colors whitespace-nowrap">
+                        ${this.escapeHtml(step.actionLabel)}
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+        stepsBox.querySelectorAll('[data-guide-action]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const action = btn.dataset.guideAction;
+                if (action === 'accounts') {
+                    await this.showView('cuentas');
+                } else if (action === 'categories') {
+                    await this.setSettingValue('onboardingReviewedCategories', true);
+                    await this.showView('categorias');
+                } else if (action === 'modules') {
+                    await this.showSettingsModal({ tab: 'fiscal' });
+                }
+            });
+        });
+
+        card.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     updateRegistroMathHint() {
@@ -1767,9 +1878,31 @@ class FinanzasApp {
             if (precioEl && amountEl && amountEl.value && !precioEl.value) {
                 precioEl.value = amountEl.value;
             }
+            const missingNotice = document.getElementById('peajeMissingYearNotice');
+            const missingText = document.getElementById('peajeMissingYearText');
+            const missingBtn = document.getElementById('peajeMissingYearGoSettingsBtn');
+            const otherYears = this.tollsManager?.getImportedYears().filter((y) => y !== year) || [];
+            if (missingNotice) {
+                if (otherYears.length > 0) {
+                    const span = missingText?.querySelector('span');
+                    if (span) {
+                        span.textContent = `Sin tarifas Interbiak para ${year} (tienes ${otherYears[0]}). Se usa el modo manual.`;
+                    }
+                    if (missingBtn) missingBtn.dataset.tollYear = String(year);
+                    missingNotice.classList.remove('hidden');
+                } else {
+                    missingNotice.classList.add('hidden');
+                }
+            }
             this.renderPeajeCustomRoutes();
             this.syncCustomPeajeUpdateButton();
         }
+    }
+
+    async openTollSettingsForYear(year = null) {
+        const parsed = parseInt(year, 10);
+        const targetYear = Number.isFinite(parsed) ? parsed : this.currentYear;
+        await this.showSettingsModal({ tab: 'peajes', tollYear: targetYear });
     }
 
     renderPeajeFavorites(year) {
@@ -5097,6 +5230,12 @@ class FinanzasApp {
             if (restoreLabel && missing.totalMissing > 0) {
                 restoreLabel.textContent = `Restaurar sistema (${missing.totalMissing})`;
             }
+            if (!this.isSettingTruthy('onboardingReviewedCategories') && !this.isSettingTruthy('demoDataActive')) {
+                const realTxCount = (this.state?.transactions || []).filter((t) => t && !t.isClosingAdjustment).length;
+                if (realTxCount === 0) {
+                    await this.setSettingValue('onboardingReviewedCategories', true);
+                }
+            }
         } catch (error) {
             console.error('Error cargando vista de categorías:', error);
         }
@@ -5558,6 +5697,29 @@ class FinanzasApp {
             console.error('Error al eliminar cuenta:', error);
             this.showToast('Error al eliminar cuenta: ' + error.message, 'error');
         }
+    }
+
+    async reactivateAccount(accountId) {
+        try {
+            await this.accountsManager.reactivateAccount(this.db, accountId);
+            this.state.accounts = await this.accountsManager.getAccounts(this.db);
+            const allAccounts = await this.accountsManager.getAccounts(this.db, { includeInactive: true });
+            if (!allAccounts.some((a) => a.isActive === false)) {
+                this.accountsFilter = 'active';
+            }
+            await this.updateAccountSelectors();
+            await this.refreshCurrentView();
+            this.notifyDriveDataChanged();
+            this.showToast('Cuenta reactivada correctamente', 'success');
+        } catch (error) {
+            console.error('Error al reactivar cuenta:', error);
+            this.showToast('Error al reactivar cuenta: ' + error.message, 'error');
+        }
+    }
+
+    async setAccountsFilter(filter = 'active') {
+        this.accountsFilter = filter === 'archived' ? 'archived' : 'active';
+        await this.loadAccountsData();
     }
 
     isAccountCoherenceEnabledSync() {
@@ -9212,6 +9374,13 @@ class FinanzasApp {
         }
         if (refresh) {
             await this.refreshCurrentView();
+            if (persist && this.tollsManager && !this.tollsManager.hasTariffs(y) && this.tollsManager.hasAnyTariffsOtherThan(y)) {
+                if (!this._warnedMissingTollYears) this._warnedMissingTollYears = new Set();
+                if (!this._warnedMissingTollYears.has(y)) {
+                    this._warnedMissingTollYears.add(y);
+                    this.showToast(`Sin tarifas Interbiak para ${y}. Puedes importarlas en Configuración > Peajes.`, 'info');
+                }
+            }
         }
         const summaryModal = document.getElementById('mobileSummaryModal');
         if (summaryModal && !summaryModal.classList.contains('hidden')) {
@@ -10246,7 +10415,7 @@ class FinanzasApp {
     }
 
     // Mostrar modal de configuración
-    async showSettingsModal() {
+    async showSettingsModal(options = {}) {
         const darkToggle = document.getElementById('darkMode');
         const autoBackupToggle = document.getElementById('autoBackup');
         const nominasToggle = document.getElementById('showNominasTab');
@@ -10317,6 +10486,10 @@ class FinanzasApp {
         populateAccSelect(defTrOrigSelect, rules.transferOriginId);
         populateAccSelect(defTrDestSelect, rules.transferDestId);
 
+        const tollYearInput = document.getElementById('tollTariffYear');
+        if (tollYearInput && options?.tollYear != null && Number.isFinite(Number(options.tollYear))) {
+            tollYearInput.value = String(parseInt(options.tollYear, 10));
+        }
         this.driveSync?.updateStatusUI();
         this.updateTollSettingsUI();
 
@@ -10434,6 +10607,9 @@ class FinanzasApp {
             });
         }
 
+        if (options?.tab) {
+            this.activeSettingsTab = options.tab;
+        }
         this.setSettingsTab(this.activeSettingsTab || 'general');
         document.getElementById('settingsModal').classList.remove('hidden');
         setTimeout(() => lucide.createIcons(), 50);
@@ -10475,6 +10651,9 @@ class FinanzasApp {
         if (idx >= 0) this.state.settings[idx].value = enabled;
         else this.state.settings.push({ key, value: enabled });
         this.updateFeatureNavVisibility();
+        if (this.currentView === 'registro') {
+            this.renderFirstUseGuide();
+        }
         if (!enabled && this.currentView === view) {
             await this.showView('registro');
         }
@@ -11162,12 +11341,28 @@ class FinanzasApp {
             const endOfMonth = this.accountsManager.toLocalDateStr(
                 new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
             );
-            const [balancesHoy, balancesFinMes, accounts] = await Promise.all([
-                this.accountsManager.calculateCurrentBalances(this.db, { asOfDate: today }),
-                this.accountsManager.calculateCurrentBalances(this.db, { asOfDate: endOfMonth }),
-                this.accountsManager.getAccounts(this.db)
+            const [balancesHoy, balancesFinMes, allAccounts] = await Promise.all([
+                this.accountsManager.calculateCurrentBalances(this.db, { asOfDate: today, includeInactive: true }),
+                this.accountsManager.calculateCurrentBalances(this.db, { asOfDate: endOfMonth, includeInactive: true }),
+                this.accountsManager.getAccounts(this.db, { includeInactive: true })
             ]);
+            const accounts = allAccounts.filter((acc) => acc.isActive !== false);
+            const archivedAccounts = allAccounts.filter((acc) => acc.isActive === false);
             const monthLabel = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
+            const activeCountEl = document.getElementById('accountsActiveCount');
+            const archivedCountEl = document.getElementById('accountsArchivedCount');
+            if (activeCountEl) activeCountEl.textContent = String(accounts.length);
+            if (archivedCountEl) archivedCountEl.textContent = String(archivedAccounts.length);
+
+            const filterMode = this.accountsFilter === 'archived' ? 'archived' : 'active';
+            const filterActiveCls = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm', 'ring-1', 'ring-slate-900/5', 'dark:ring-white/10', 'font-semibold'];
+            const filterInactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-100', 'font-medium'];
+            document.querySelectorAll('#accountsStatusFilter .accounts-filter-btn').forEach((btn) => {
+                const active = btn.dataset.accountsFilter === filterMode;
+                btn.classList.remove(...filterActiveCls, ...filterInactiveCls);
+                btn.classList.add(...(active ? filterActiveCls : filterInactiveCls));
+            });
 
             const sumMine = (balances) => {
                 let principal = 0;
@@ -11204,16 +11399,21 @@ class FinanzasApp {
             const totalHint = document.getElementById('saldoTotalHint');
             if (totalHint) totalHint.textContent = 'Saldo a hoy';
 
-            // Renderizar la lista de cuentas
+            // Renderizar la lista de cuentas (activas o archivadas según filtro)
             const listContainer = document.getElementById('accountsList');
+            const visibleAccounts = filterMode === 'archived' ? archivedAccounts : accounts;
             if (listContainer) {
-                if (accounts.length === 0) {
-                    listContainer.innerHTML = '<p class="text-slate-500 dark:text-slate-400 text-sm text-center py-4">No hay cuentas bancarias registradas.</p>';
+                if (visibleAccounts.length === 0) {
+                    const emptyText = filterMode === 'archived'
+                        ? 'No hay cuentas archivadas.'
+                        : 'No hay cuentas bancarias activas.';
+                    listContainer.innerHTML = `<p class="text-slate-500 dark:text-slate-400 text-sm text-center py-4">${emptyText}</p>`;
                 } else {
                     const categories = await this.categoriesManager.getAllCategoriesFlat(this.db);
-                    const accountName = (id) => accounts.find(a => String(a.id) === String(id))?.name || 'Cuenta';
+                    const accountName = (id) => allAccounts.find(a => String(a.id) === String(id))?.name || 'Cuenta';
 
-                    listContainer.innerHTML = accounts.map(acc => {
+                    listContainer.innerHTML = visibleAccounts.map(acc => {
+                        const isArchived = acc.isActive === false;
                         const balHoy = balancesHoy[acc.id]?.currentBalance ?? acc.initialBalance;
                         const balFin = balancesFinMes[acc.id]?.currentBalance ?? acc.initialBalance;
                         const mineHoy = this.getUserOwnedBalance(balHoy, acc);
@@ -11223,7 +11423,7 @@ class FinanzasApp {
                         const jointHint = acc.isJoint
                             ? ` · conjunta ${this.getAccountOwnershipPercent(acc)}% (total ${this.formatCurrency(balHoy)})`
                             : '';
-                        const finDiffers = Math.abs(mineFin - mineHoy) >= 0.005;
+                        const finDiffers = !isArchived && Math.abs(mineFin - mineHoy) >= 0.005;
                         const finLine = finDiffers
                             ? `<p class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">Fin de mes: ${this.formatCurrency(mineFin)}</p>`
                             : '';
@@ -11233,8 +11433,23 @@ class FinanzasApp {
                         const recentHtml = expanded
                             ? this.buildAccountRecentTxHtml(acc.id, categories, accountName)
                             : '';
+                        const actionButtonsHtml = isArchived
+                            ? `
+                                <button type="button" class="min-h-[36px] px-3 py-1.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg whitespace-nowrap" onclick="app.reactivateAccount(${JSON.stringify(acc.id)})" title="Reactivar cuenta">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                    <span>Reactivar</span>
+                                </button>
+                            `
+                            : `
+                                <button type="button" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2.5 md:p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg" onclick="app.editAccount(${JSON.stringify(acc.id)})" title="Editar">
+                                    <i data-lucide="edit-2" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2.5 md:p-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg" onclick="app.deleteAccount(${JSON.stringify(acc.id)})" title="Eliminar o desactivar">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            `;
                         return `
-                            <div class="bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden" data-account-id="${accKey}">
+                            <div class="bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden ${isArchived ? 'opacity-85' : ''}" data-account-id="${accKey}">
                                 <div class="p-3 sm:p-4 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors space-y-2.5 sm:space-y-0 sm:flex sm:items-start sm:justify-between sm:gap-3">
                                     <button type="button" class="flex items-start space-x-3 min-h-[44px] md:min-h-0 min-w-0 w-full sm:flex-1 text-left account-expand-btn" data-account-id="${accKey}" title="Ver últimos movimientos">
                                         <i data-lucide="${chevron}" class="w-4 h-4 text-slate-400 flex-shrink-0 mt-1"></i>
@@ -11243,7 +11458,7 @@ class FinanzasApp {
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <div class="flex items-baseline justify-between gap-2 sm:block">
-                                                <p class="text-sm font-medium text-slate-900 dark:text-slate-100 break-words">${this.escapeHtml(acc.name)}${acc.isJoint ? ' <span class="text-xs font-normal text-pink-600 dark:text-pink-400">conjunta</span>' : ''}</p>
+                                                <p class="text-sm font-medium text-slate-900 dark:text-slate-100 break-words">${this.escapeHtml(acc.name)}${acc.isJoint ? ' <span class="text-xs font-normal text-pink-600 dark:text-pink-400">conjunta</span>' : ''}${isArchived ? ' <span class="text-xs font-normal text-slate-500 dark:text-slate-400">· archivada</span>' : ''}</p>
                                                 <p class="sm:hidden text-sm font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 shrink-0">${this.formatCurrency(mineHoy)}</p>
                                             </div>
                                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${this.escapeHtml(typeLabel)} · ${this.escapeHtml(acc.bank || 'Sin banco')}</p>
@@ -11256,13 +11471,8 @@ class FinanzasApp {
                                             <p class="text-xs text-slate-500 dark:text-slate-400">${acc.isJoint ? 'Tu parte · a hoy' : 'Saldo a hoy'}</p>
                                             ${finLine}
                                         </div>
-                                        <div class="flex space-x-1 flex-shrink-0">
-                                            <button type="button" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2.5 md:p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg" onclick="app.editAccount(${JSON.stringify(acc.id)})" title="Editar">
-                                                <i data-lucide="edit-2" class="w-4 h-4"></i>
-                                            </button>
-                                            <button type="button" class="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2.5 md:p-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg" onclick="app.deleteAccount(${JSON.stringify(acc.id)})" title="Eliminar">
-                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                            </button>
+                                        <div class="flex items-center space-x-1 flex-shrink-0">
+                                            ${actionButtonsHtml}
                                         </div>
                                     </div>
                                 </div>
@@ -11442,6 +11652,24 @@ class FinanzasApp {
         document.getElementById('projIncludeSeasonality')?.addEventListener('change', async (e) => {
             await this.saveProjectionPreferences({ includeSeasonality: !!e.target.checked });
             await this.loadProjectionData();
+        });
+
+        document.getElementById('projAutoSeasonalityBtn')?.addEventListener('click', async () => {
+            if (!this.accountsManager) return;
+            const prefs = this.getProjectionPreferences();
+            const res = await this.accountsManager.calculateHistoricalSeasonalFactors(this.db, {
+                excludedAccountIds: prefs.excludedAccountIds
+            });
+            if (!res.ok) {
+                this.showToast('Necesitas al menos 2 meses con gastos variables registrados para calcular la estacionalidad', 'warning');
+                return;
+            }
+            await this.saveProjectionPreferences({
+                seasonalFactors: res.factors,
+                includeSeasonality: true
+            });
+            await this.loadProjectionData();
+            this.showToast(`Estacionalidad calculada con ${res.observedMonths} mes(es) de histórico`, 'success');
         });
 
         document.getElementById('projResetSeasonalityBtn')?.addEventListener('click', async () => {

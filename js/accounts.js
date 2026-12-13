@@ -52,6 +52,93 @@ class AccountsManager {
         return this.projectionConfig;
     }
 
+    /**
+     * Calcula los 12 coeficientes estacionales mensuales (1..12) a partir del histórico
+     * de gastos variables (no recurrentes) de las cuentas incluidas.
+     */
+    async calculateHistoricalSeasonalFactors(db, { excludedAccountIds = [] } = {}) {
+        const allAccounts = await this.getAccounts(db);
+        const excludedSet = new Set((excludedAccountIds || []).map((id) => String(id)));
+        const accounts = allAccounts.filter((acc) => !excludedSet.has(String(acc.id)));
+        if (!accounts.length) {
+            return { ok: false, reason: 'NO_ACCOUNTS' };
+        }
+
+        const includedIds = new Set(accounts.map((acc) => String(acc.id)));
+        const todayStr = this.toLocalDateStr(new Date());
+        const ymTotals = new Map();
+
+        for (const acc of accounts) {
+            const share = this.getOwnershipPercent(acc) / 100;
+            const txs = await this.getAccountTransactions(db, acc.id);
+            for (const t of txs) {
+                if (!t || t.isClosingAdjustment) continue;
+                if (t.isTransfer) {
+                    const fromIncluded = t.fromAccountId != null && includedIds.has(String(t.fromAccountId));
+                    const toIncluded = t.toAccountId != null && includedIds.has(String(t.toAccountId));
+                    if (fromIncluded && toIncluded) continue;
+                }
+                const d = (t.date || '').toString().split('T')[0];
+                if (!d || d > todayStr) continue;
+
+                const parts = this._getLocalDateParts(t.date);
+                const ym = `${parts.year}-${String(parts.month).padStart(2, '0')}`;
+                if (!ymTotals.has(ym)) {
+                    ymTotals.set(ym, { year: parts.year, month: parts.month, varExpense: 0 });
+                }
+                const amt = parseFloat(t.amount) || 0;
+                if (t.type === 'expense' && !t.recurring && amt > 0) {
+                    ymTotals.get(ym).varExpense += amt * share;
+                }
+            }
+        }
+
+        const observedMonthsList = [...ymTotals.values()];
+        const nonZeroMonths = observedMonthsList.filter((m) => m.varExpense > 0);
+        if (observedMonthsList.length < 2 || nonZeroMonths.length < 2) {
+            return { ok: false, reason: 'INSUFFICIENT_HISTORY', observedMonths: observedMonthsList.length };
+        }
+
+        const byCalMonth = new Map();
+        for (const item of observedMonthsList) {
+            if (!byCalMonth.has(item.month)) byCalMonth.set(item.month, []);
+            byCalMonth.get(item.month).push(item.varExpense);
+        }
+
+        const monthAverages = {};
+        const calMonthVals = [];
+        for (const [m, vals] of byCalMonth.entries()) {
+            const avg = vals.reduce((s, v) => s + v, 0) / vals.length;
+            monthAverages[m] = avg;
+            calMonthVals.push(avg);
+        }
+
+        const overallAvg = calMonthVals.length > 0
+            ? calMonthVals.reduce((s, v) => s + v, 0) / calMonthVals.length
+            : 0;
+        if (!(overallAvg > 0)) {
+            return { ok: false, reason: 'INSUFFICIENT_HISTORY', observedMonths: observedMonthsList.length };
+        }
+
+        const factors = {};
+        for (let m = 1; m <= 12; m++) {
+            if (Object.prototype.hasOwnProperty.call(monthAverages, m)) {
+                const raw = monthAverages[m] / overallAvg;
+                const clamped = Math.max(0.3, Math.min(3.0, raw));
+                factors[m] = Math.round(clamped * 100) / 100;
+            } else {
+                factors[m] = 1.0;
+            }
+        }
+
+        return {
+            ok: true,
+            factors,
+            observedMonths: observedMonthsList.length,
+            observedCalendarMonths: byCalMonth.size
+        };
+    }
+
     /** Normaliza ids de cuenta (dataset/onclick pasan strings; IndexedDB usa number o string). */
     normalizeAccountId(accountId) {
         if (accountId == null || accountId === '') return accountId;
@@ -152,6 +239,11 @@ class AccountsManager {
         return this.updateAccount(db, accountId, { isActive: false });
     }
 
+    // Reactivar cuenta archivada
+    async reactivateAccount(db, accountId) {
+        return this.updateAccount(db, accountId, { isActive: true });
+    }
+
     // Reasignar movimientos a otra cuenta y eliminar
     async reassignAndDelete(db, fromAccountId, toAccountId) {
         const transactions = await this.getAccountTransactions(db, fromAccountId);
@@ -189,9 +281,9 @@ class AccountsManager {
 
     // Calcular saldo de todas las cuentas hasta una fecha (por defecto: hoy).
     // Así las cuotas futuras de series recurrentes no entran en el saldo "actual".
-    async calculateCurrentBalances(db, { asOfDate = null } = {}) {
+    async calculateCurrentBalances(db, { asOfDate = null, includeInactive = false } = {}) {
         try {
-            const accounts = await this.getAccounts(db);
+            const accounts = await this.getAccounts(db, { includeInactive });
             const balances = {};
             const asOf = asOfDate
                 ? (typeof asOfDate === 'string' ? asOfDate.split('T')[0] : this.toLocalDateStr(asOfDate))

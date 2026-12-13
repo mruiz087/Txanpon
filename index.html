@@ -27,15 +27,15 @@
     </script>
 
     <!-- Local Typography: Plus Jakarta Sans (Display) + DM Sans (Body) + JetBrains Mono (Tabular Figures) -->
-    <link rel="stylesheet" href="vendor/fonts/fonts.css?v=1.6.8">
+    <link rel="stylesheet" href="vendor/fonts/fonts.css?v=1.6.9">
 
     <!-- Compiled Static Tailwind CSS (Offline-ready, zero CDN FOUC) -->
-    <link rel="stylesheet" href="css/app.css?v=1.6.8">
+    <link rel="stylesheet" href="css/app.css?v=1.6.9">
 
     <!-- Local Vendored Libraries (Offline-ready) -->
-    <script src="vendor/lucide.min.js?v=1.6.8"></script>
-    <script src="vendor/chart.umd.min.js?v=1.6.8"></script>
-    <script src="vendor/pdf.min.js?v=1.6.8"></script>
+    <script src="vendor/lucide.min.js?v=1.6.9"></script>
+    <script src="vendor/chart.umd.min.js?v=1.6.9"></script>
+    <script src="vendor/pdf.min.js?v=1.6.9"></script>
 
     <style>
         :root {
@@ -502,6 +502,20 @@
 
                     <!-- Vista Registro -->
                     <div id="registroView" class="view-content hidden">
+                        <!-- First-use Onboarding Guide Card (visible only when empty & not demo) -->
+                        <div id="firstUseGuideCard" class="hidden mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <h2 class="font-display text-base font-semibold text-slate-900 dark:text-slate-100">Primeros pasos</h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Configura lo esencial antes de anotar tus primeros movimientos.</p>
+                                </div>
+                                <button type="button" id="dismissFirstUseGuideBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0">
+                                    Ocultar guía
+                                </button>
+                            </div>
+                            <div id="firstUseGuideSteps" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                        </div>
+
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             <!-- Form Column -->
                             <div class="lg:col-span-7 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
@@ -687,6 +701,15 @@
                                                         <span>Trayecto de peaje</span>
                                                     </p>
                                                     <span class="text-[11px] text-amber-800/80 dark:text-amber-300/80">Guarda viajes frecuentes con su importe</span>
+                                                </div>
+                                                <div id="peajeMissingYearNotice" class="hidden rounded-lg border border-amber-300/80 dark:border-amber-700/60 bg-white/80 dark:bg-slate-900/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                    <span id="peajeMissingYearText" class="text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                                                        <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+                                                        <span>Sin tarifas Interbiak para este año; se usa el modo manual.</span>
+                                                    </span>
+                                                    <button type="button" id="peajeMissingYearGoSettingsBtn" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0">
+                                                        Configuración &gt; Peajes
+                                                    </button>
                                                 </div>
                                                 <div id="peajeCustomSavedList" class="flex flex-wrap gap-1.5"></div>
                                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1289,12 +1312,18 @@
 
                             <div id="projectionConfigPanel" class="hidden border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50/70 dark:bg-slate-950/50 space-y-4">
                                 <div class="space-y-2.5">
-                                    <div class="flex items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
                                         <label class="flex items-center gap-2 cursor-pointer">
                                             <input type="checkbox" id="projIncludeSeasonality" class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
                                             <span class="text-xs font-medium text-slate-800 dark:text-slate-200">Aplicar estacionalidad de gastos variables</span>
                                         </label>
-                                        <button type="button" id="projResetSeasonalityBtn" class="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap">Restablecer</button>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button type="button" id="projAutoSeasonalityBtn" class="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-blue-200 dark:border-blue-800/70 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap">
+                                                <i data-lucide="calculator" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Calcular según tu histórico</span>
+                                            </button>
+                                            <button type="button" id="projResetSeasonalityBtn" class="px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:underline whitespace-nowrap">Restablecer</button>
+                                        </div>
                                     </div>
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Multiplica los gastos variables medios de cada mes por su factor estacional (1.00 = neutro). Los gastos e ingresos recurrentes se respetan sin multiplicar.</p>
                                 </div>
@@ -1332,8 +1361,18 @@
                         </div>
 
                         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-                            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-                                <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Gestión de Cuentas</h3>
+                            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">Gestión de Cuentas</h3>
+                                    <div id="accountsStatusFilter" class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70" role="tablist" aria-label="Filtrar cuentas">
+                                        <button type="button" data-accounts-filter="active" class="accounts-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10">
+                                            Activas (<span id="accountsActiveCount">0</span>)
+                                        </button>
+                                        <button type="button" data-accounts-filter="archived" class="accounts-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
+                                            Archivadas (<span id="accountsArchivedCount">0</span>)
+                                        </button>
+                                    </div>
+                                </div>
                                 <div class="flex items-center gap-2">
                                     <button type="button" id="exportCuentasCsvBtn" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap inline-flex items-center gap-1.5" title="Exportar cuentas a CSV">
                                         <i data-lucide="download" class="w-4 h-4"></i>
@@ -3482,21 +3521,21 @@
 
     <!-- JavaScript Files -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="js/database.js?v=1.6.8"></script>
-    <script src="js/encryption.js?v=1.6.8"></script>
-    <script src="js/categories.js?v=1.6.8"></script>
-    <script src="js/math-input.js?v=1.6.8"></script>
-    <script src="js/tax-engine.js?v=1.6.8"></script>
-    <script src="js/payroll.js?v=1.6.8"></script>
-    <script src="js/rental.js?v=1.6.8"></script>
-    <script src="js/accounts.js?v=1.6.8"></script>
-    <script src="js/google-config.js?v=1.6.8"></script>
-    <script src="js/drive-sync.js?v=1.6.8"></script>
-    <script src="js/tolls.js?v=1.6.8"></script>
-    <script src="js/demo-data.js?v=1.6.8"></script>
-    <script src="js/app.js?v=1.6.8"></script>
-    <script src="js/ui.js?v=1.6.8"></script>
-    <script src="js/backup.js?v=1.6.8"></script>
-    <script src="js/main.js?v=1.6.8"></script>
+    <script src="js/database.js?v=1.6.9"></script>
+    <script src="js/encryption.js?v=1.6.9"></script>
+    <script src="js/categories.js?v=1.6.9"></script>
+    <script src="js/math-input.js?v=1.6.9"></script>
+    <script src="js/tax-engine.js?v=1.6.9"></script>
+    <script src="js/payroll.js?v=1.6.9"></script>
+    <script src="js/rental.js?v=1.6.9"></script>
+    <script src="js/accounts.js?v=1.6.9"></script>
+    <script src="js/google-config.js?v=1.6.9"></script>
+    <script src="js/drive-sync.js?v=1.6.9"></script>
+    <script src="js/tolls.js?v=1.6.9"></script>
+    <script src="js/demo-data.js?v=1.6.9"></script>
+    <script src="js/app.js?v=1.6.9"></script>
+    <script src="js/ui.js?v=1.6.9"></script>
+    <script src="js/backup.js?v=1.6.9"></script>
+    <script src="js/main.js?v=1.6.9"></script>
 </body>
 </html>
