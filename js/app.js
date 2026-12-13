@@ -506,12 +506,15 @@ class FinanzasApp {
             this.loadRecentTransactions();
         });
 
-        // Hint de transferencia (complemento conjunta) y saldo resultante en vivo
+        // Hint de transferencia (complemento conjunta), saldo resultante y sync precio peaje custom
         const refreshMovementHints = () => {
             this.updateTransferHint();
             this.updateMovementBalancePreview();
         };
-        document.getElementById('movimientoImporte')?.addEventListener('input', refreshMovementHints);
+        document.getElementById('movimientoImporte')?.addEventListener('input', () => {
+            refreshMovementHints();
+            this.onCustomPeajeAmountInput();
+        });
         document.getElementById('movimientoCuentaOrigen')?.addEventListener('change', refreshMovementHints);
         document.getElementById('movimientoCuentaDestino')?.addEventListener('change', () => {
             this.updateTransferJointFundingVisibility();
@@ -640,13 +643,20 @@ class FinanzasApp {
         document.getElementById('statsPrevMonthBtn')?.addEventListener('click', () => this.changeStatsPeriod(-1));
         document.getElementById('statsNextMonthBtn')?.addEventListener('click', () => this.changeStatsPeriod(1));
 
-        // Peaje Interbiak (Registro) — visible solo con Coche + Peajes
+        // Peaje Interbiak y peajes manuales (Registro) — visible solo con Coche + Peajes
         document.getElementById('peajeOrigen')?.addEventListener('change', () => this.onPeajeRouteChange());
         document.getElementById('peajeDestino')?.addEventListener('change', () => this.onPeajeRouteChange());
         document.getElementById('peajeSwapBtn')?.addEventListener('click', () => this.swapPeajeRoute());
         document.getElementById('peajeFavBtn')?.addEventListener('click', () => this.togglePeajeFavorite());
+        document.getElementById('peajeCustomOrigen')?.addEventListener('input', () => this.onPeajeCustomRouteChange());
+        document.getElementById('peajeCustomDestino')?.addEventListener('input', () => this.onPeajeCustomRouteChange());
+        document.getElementById('peajeCustomPrecio')?.addEventListener('input', () => this.onCustomPeajePriceFieldInput());
+        document.getElementById('peajeCustomPrecio')?.addEventListener('change', () => this.onCustomPeajePriceFieldInput());
+        document.getElementById('peajeCustomSwapBtn')?.addEventListener('click', () => this.swapPeajeCustomRoute());
+        document.getElementById('peajeCustomSaveBtn')?.addEventListener('click', () => this.savePeajeCustomRoute());
+        document.getElementById('peajeCustomUpdatePriceBtn')?.addEventListener('click', () => this.updatePeajeCustomRoutePrice());
 
-        // Peajes en Configuración
+        // Peajes Interbiak únicamente en Configuración
         document.getElementById('tollImportBtn')?.addEventListener('click', () => {
             document.getElementById('tollTariffFile')?.click();
         });
@@ -1176,30 +1186,204 @@ class FinanzasApp {
         setTimeout(() => lucide.createIcons(), 50);
     }
 
+    _formatStatsDeltaMeta(current, previous, prevLabel, fallbackText = '—') {
+        const cur = Number(current) || 0;
+        const prev = Number(previous) || 0;
+        if (Math.abs(prev) >= 0.01) {
+            const pct = ((cur - prev) / Math.abs(prev)) * 100;
+            const sign = pct > 0 ? '+' : '';
+            return `${sign}${pct.toFixed(1).replace('.', ',')}% vs ${prevLabel}`;
+        }
+        return fallbackText;
+    }
+
     async renderStatsMonth() {
         const year = this.currentYear;
         const month = this.currentMonth;
         const start = new Date(year, month - 1, 1);
         const end = new Date(year, month, 0, 23, 59, 59);
-        const transactions = await this.db.getTransactionsByDateRange(start, end);
-        const hierarchy = await this.categoriesManager.getExpenseHierarchy(this.db);
+        const prevYear = month === 1 ? year - 1 : year;
+        const prevMonth = month === 1 ? 12 : month - 1;
+        const prevStart = new Date(prevYear, prevMonth - 1, 1);
+        const prevEnd = new Date(prevYear, prevMonth, 0, 23, 59, 59);
+
+        const [transactions, prevTransactions, hierarchy, incomeCats] = await Promise.all([
+            this.db.getTransactionsByDateRange(start, end),
+            this.db.getTransactionsByDateRange(prevStart, prevEnd),
+            this.categoriesManager.getExpenseHierarchy(this.db),
+            this.categoriesManager.getIncomeCategories(this.db)
+        ]);
 
         let income = 0;
         let expenses = 0;
+        let movementCount = 0;
+        const expenseItems = [];
+        const incomeByCategory = new Map();
+
         transactions.forEach((t) => {
             if (t.isClosingAdjustment || t.isTransfer) return;
             const amount = this.getUserShareAmount(t);
-            if (t.type === 'income') income += amount;
-            else if (t.type === 'expense') expenses += amount;
+            if (!(amount > 0)) return;
+            movementCount += 1;
+            if (t.type === 'income') {
+                income += amount;
+                const catKey = t.category || 'ingreso_otros';
+                incomeByCategory.set(catKey, (incomeByCategory.get(catKey) || 0) + amount);
+            } else if (t.type === 'expense') {
+                expenses += amount;
+                expenseItems.push({ t, amount });
+            }
         });
+
+        let prevIncome = 0;
+        let prevExpenses = 0;
+        prevTransactions.forEach((t) => {
+            if (t.isClosingAdjustment || t.isTransfer) return;
+            const amount = this.getUserShareAmount(t);
+            if (!(amount > 0)) return;
+            if (t.type === 'income') prevIncome += amount;
+            else if (t.type === 'expense') prevExpenses += amount;
+        });
+
+        const balance = income - expenses;
+        const prevBalance = prevIncome - prevExpenses;
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const dailyExpenseAvg = expenses / Math.max(1, daysInMonth);
+        const savingsRate = income > 0 ? (balance / income) * 100 : null;
 
         const set = (id, val) => {
             const el = document.getElementById(id);
             if (el) el.textContent = this.formatCurrency(val);
         };
+        const setText = (id, txt) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = txt;
+        };
+
         set('statsIngresos', income);
         set('statsGastos', expenses);
-        set('statsBalance', income - expenses);
+        set('statsBalance', balance);
+        const balEl = document.getElementById('statsBalance');
+        if (balEl) {
+            balEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+                balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'
+            }`;
+        }
+
+        setText('statsIngresosMeta', this._formatStatsDeltaMeta(income, prevIncome, 'mes ant.', `${incomeByCategory.size} fuente(s)`));
+        setText('statsGastosMeta', this._formatStatsDeltaMeta(expenses, prevExpenses, 'mes ant.', `Media ${this.formatCurrency(dailyExpenseAvg)}/día`));
+        setText('statsBalanceMeta', this._formatStatsDeltaMeta(balance, prevBalance, 'mes ant.', `${movementCount} movimientos`));
+
+        const savingsEl = document.getElementById('statsSavingsRate');
+        if (savingsEl) {
+            savingsEl.textContent = savingsRate != null ? `${savingsRate.toFixed(1).replace('.', ',')}%` : '—';
+            savingsEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+                savingsRate == null
+                    ? 'text-slate-500 dark:text-slate-400'
+                    : (savingsRate >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')
+            }`;
+        }
+        setText('statsSavingsMeta', income > 0 ? `Media gasto: ${this.formatCurrency(dailyExpenseAvg)}/día` : 'Sin ingresos en el mes');
+
+        // Mayores gastos del mes (Top 5)
+        const topExpEl = document.getElementById('statsMonthTopExpenses');
+        if (topExpEl) {
+            const top5 = expenseItems.sort((a, b) => b.amount - a.amount).slice(0, 5);
+            if (!top5.length) {
+                topExpEl.innerHTML = '<p class="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">Sin gastos registrados en este mes</p>';
+            } else {
+                topExpEl.innerHTML = top5.map(({ t, amount }) => {
+                    const group = this.resolveExpenseGroup(t, hierarchy);
+                    const sub = group?.subcategories?.find((s) => String(s.id) === String(t.subcategory));
+                    const title = t.description || t.observations || sub?.name || group?.name || 'Gasto';
+                    const catLabel = sub?.name && group?.name ? `${group.name} · ${sub.name}` : (group?.name || sub?.name || '');
+                    const dParts = this.getLocalDateParts(t.date);
+                    const dateLabel = Number.isFinite(dParts.year)
+                        ? new Date(dParts.year, dParts.monthIndex, dParts.day).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })
+                        : '';
+                    const color = group?.color || '#64748b';
+                    return `
+                        <div class="py-2.5 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">${this.escapeHtml(title)}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${this.escapeHtml([dateLabel, catLabel].filter(Boolean).join(' · '))}</p>
+                                </div>
+                            </div>
+                            <span class="text-sm font-mono tabular-nums font-semibold text-red-600 dark:text-red-400 shrink-0">${this.formatCurrency(amount)}</span>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        // Ingresos por categoría y resumen de presupuestos
+        const incBudEl = document.getElementById('statsMonthIncomeAndBudgets');
+        if (incBudEl) {
+            const incMap = new Map((incomeCats || []).map((c) => [String(c.id), c]));
+            const incRows = [...incomeByCategory.entries()]
+                .map(([catId, amt]) => ({
+                    catId,
+                    name: incMap.get(String(catId))?.name || this.getIncomeCategoryLabel?.(catId) || catId,
+                    color: incMap.get(String(catId))?.color || '#10b981',
+                    amount: amt
+                }))
+                .sort((a, b) => b.amount - a.amount);
+
+            const incHtml = incRows.length
+                ? incRows.map((r) => {
+                    const pct = income > 0 ? Math.round((r.amount / income) * 100) : 0;
+                    return `
+                        <div class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.color}"></span>
+                                <span class="truncate text-slate-700 dark:text-slate-300">${this.escapeHtml(r.name)}</span>
+                            </span>
+                            <span class="font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400 shrink-0">${this.formatCurrency(r.amount)} <span class="text-slate-400">${pct}%</span></span>
+                        </div>`;
+                }).join('')
+                : '<p class="text-xs text-slate-500 dark:text-slate-400">Sin ingresos registrados este mes.</p>';
+
+            const allGroupSlices = this.aggregateExpenseSlices(transactions, hierarchy, null).slices;
+            const spentByGroup = new Map(allGroupSlices.map((s) => [String(s.id), s.amount]));
+            let totalBudget = 0;
+            let totalBudgetSpent = 0;
+            let overCount = 0;
+            let budgetCount = 0;
+            hierarchy.forEach((g) => {
+                const limit = this.getCategoryBudgetLimit(g.id, 'month');
+                if (limit > 0) {
+                    const spent = spentByGroup.get(String(g.id)) || 0;
+                    totalBudget += limit;
+                    totalBudgetSpent += spent;
+                    budgetCount += 1;
+                    if (spent > limit) overCount += 1;
+                }
+            });
+
+            const budgetHtml = budgetCount > 0
+                ? (() => {
+                    const pctUsed = totalBudget > 0 ? Math.min(100, (totalBudgetSpent / totalBudget) * 100) : 0;
+                    const overGlobal = totalBudgetSpent > totalBudget;
+                    const statusTxt = overCount === 0
+                        ? `Los ${budgetCount} presupuestos están dentro del límite`
+                        : `${overCount} de ${budgetCount} presupuestos superados`;
+                    return `
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-medium text-slate-700 dark:text-slate-300">Control de presupuestos</span>
+                                <span class="font-mono tabular-nums ${overGlobal ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-600 dark:text-slate-300'}">${this.formatCurrency(totalBudgetSpent)} / ${this.formatCurrency(totalBudget)}</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="h-2 rounded-full ${overGlobal ? 'bg-red-500' : 'bg-emerald-500'}" style="width:${pctUsed.toFixed(1)}%"></div>
+                            </div>
+                            <p class="text-[11px] ${overCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">${statusTxt}</p>
+                        </div>`;
+                })()
+                : '<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">Configura presupuestos mensuales en Categorías para ver su seguimiento aquí.</p>';
+
+            incBudEl.innerHTML = `<div class="space-y-1">${incHtml}</div>${budgetHtml}`;
+        }
 
         const { slices, total, drillGroup } = this.aggregateExpenseSlices(
             transactions, hierarchy, this.statsDrillGroupId
@@ -1219,7 +1403,7 @@ class FinanzasApp {
             listTitle.textContent = drillGroup ? 'Detalle por subcategoría' : 'Detalle por grupo';
         }
         if (hint) {
-            hint.classList.toggle('hidden', !!drillGroup);
+            hint.classList.toggle('hidden', !!drillGroup || slices.length === 0);
         }
 
         this.renderStatsCatsList(
@@ -1229,11 +1413,20 @@ class FinanzasApp {
             { drillableLevel, budgetMode: 'month' }
         );
 
+        const chartEmpty = document.getElementById('statsMonthChartEmpty');
+        const chartWrap = document.getElementById('statsMonthChartWrap');
+        const hasSlices = slices.length > 0;
+        chartEmpty?.classList.toggle('hidden', hasSlices);
+        chartWrap?.classList.toggle('hidden', !hasSlices);
+
         const canvas = document.getElementById('statsMonthCatsChart');
-        if (!canvas || typeof Chart === 'undefined') return;
         if (this._statsMonthCatsChart) {
             this._statsMonthCatsChart.destroy();
             this._statsMonthCatsChart = null;
+        }
+        if (!hasSlices || !canvas || typeof Chart === 'undefined') {
+            this._statsMonthSlices = slices;
+            return;
         }
         const isDark = document.documentElement.classList.contains('dark');
         const self = this;
@@ -1271,17 +1464,25 @@ class FinanzasApp {
         const year = this.currentYear;
         const start = new Date(year, 0, 1);
         const end = new Date(year, 11, 31, 23, 59, 59);
-        const transactions = await this.db.getTransactionsByDateRange(start, end);
-        const hierarchy = await this.categoriesManager.getExpenseHierarchy(this.db);
+        const prevStart = new Date(year - 1, 0, 1);
+        const prevEnd = new Date(year - 1, 11, 31, 23, 59, 59);
+        const [transactions, prevTransactions, hierarchy] = await Promise.all([
+            this.db.getTransactionsByDateRange(start, end),
+            this.db.getTransactionsByDateRange(prevStart, prevEnd),
+            this.categoriesManager.getExpenseHierarchy(this.db)
+        ]);
         const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         const incomeByMonth = Array(12).fill(0);
         const expenseByMonth = Array(12).fill(0);
         let income = 0;
         let expenses = 0;
+        let movementCount = 0;
 
         transactions.forEach((t) => {
             if (t.isClosingAdjustment || t.isTransfer) return;
             const amount = this.getUserShareAmount(t);
+            if (!(amount > 0)) return;
+            movementCount += 1;
             const mi = this.getLocalMonthIndex(t.date);
             if (t.type === 'income') {
                 income += amount;
@@ -1292,13 +1493,83 @@ class FinanzasApp {
             }
         });
 
+        let prevIncome = 0;
+        let prevExpenses = 0;
+        prevTransactions.forEach((t) => {
+            if (t.isClosingAdjustment || t.isTransfer) return;
+            const amount = this.getUserShareAmount(t);
+            if (!(amount > 0)) return;
+            if (t.type === 'income') prevIncome += amount;
+            else if (t.type === 'expense') prevExpenses += amount;
+        });
+
+        const balance = income - expenses;
+        const prevBalance = prevIncome - prevExpenses;
+        const balanceByMonth = incomeByMonth.map((v, idx) => Math.round((v - expenseByMonth[idx]) * 100) / 100);
+        const activeMonths = incomeByMonth.filter((v, idx) => v > 0 || expenseByMonth[idx] > 0).length || 1;
+        const savingsRate = income > 0 ? (balance / income) * 100 : null;
+
         const set = (id, val) => {
             const el = document.getElementById(id);
             if (el) el.textContent = this.formatCurrency(val);
         };
+        const setText = (id, txt) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = txt;
+        };
+
         set('statsIngresos', income);
         set('statsGastos', expenses);
-        set('statsBalance', income - expenses);
+        set('statsBalance', balance);
+        const balEl = document.getElementById('statsBalance');
+        if (balEl) {
+            balEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+                balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'
+            }`;
+        }
+        setText('statsIngresosMeta', this._formatStatsDeltaMeta(income, prevIncome, String(year - 1), `Media ${this.formatCurrency(income / activeMonths)}/mes`));
+        setText('statsGastosMeta', this._formatStatsDeltaMeta(expenses, prevExpenses, String(year - 1), `Media ${this.formatCurrency(expenses / activeMonths)}/mes`));
+        setText('statsBalanceMeta', this._formatStatsDeltaMeta(balance, prevBalance, String(year - 1), `${movementCount} movimientos`));
+
+        const savingsEl = document.getElementById('statsSavingsRate');
+        if (savingsEl) {
+            savingsEl.textContent = savingsRate != null ? `${savingsRate.toFixed(1).replace('.', ',')}%` : '—';
+            savingsEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+                savingsRate == null
+                    ? 'text-slate-500 dark:text-slate-400'
+                    : (savingsRate >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')
+            }`;
+        }
+        setText('statsSavingsMeta', `Ahorro medio: ${this.formatCurrency(balance / activeMonths)}/mes`);
+
+        // Highlights del año
+        const highlightsEl = document.getElementById('statsYearHighlights');
+        if (highlightsEl) {
+            let bestIdx = -1;
+            let bestBal = -Infinity;
+            let maxExpIdx = -1;
+            let maxExp = -Infinity;
+            for (let i = 0; i < 12; i++) {
+                if (incomeByMonth[i] > 0 || expenseByMonth[i] > 0) {
+                    const b = incomeByMonth[i] - expenseByMonth[i];
+                    if (b > bestBal) { bestBal = b; bestIdx = i; }
+                    if (expenseByMonth[i] > maxExp) { maxExp = expenseByMonth[i]; maxExpIdx = i; }
+                }
+            }
+            const card = (title, value, sub, tone = 'text-slate-900 dark:text-slate-100') => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${title}</p>
+                    <p class="text-sm sm:text-base font-mono tabular-nums font-semibold mt-0.5 ${tone}">${value}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${sub}</p>
+                </div>`;
+            highlightsEl.innerHTML = [
+                card('Mejor mes ahorro', bestIdx >= 0 ? `${monthNames[bestIdx]} · ${this.formatCurrency(bestBal)}` : '—', bestIdx >= 0 ? 'Balance más favorable' : 'Sin actividad', bestBal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'),
+                card('Mes mayor gasto', maxExpIdx >= 0 ? `${monthNames[maxExpIdx]} · ${this.formatCurrency(maxExp)}` : '—', maxExpIdx >= 0 ? 'Pico de gasto mensual' : 'Sin gastos', 'text-red-600 dark:text-red-400'),
+                card('Media ingresos/mes', this.formatCurrency(income / activeMonths), `En ${activeMonths} mes(es) activos`, 'text-slate-900 dark:text-slate-100'),
+                card('Media gastos/mes', this.formatCurrency(expenses / activeMonths), `En ${activeMonths} mes(es) activos`, 'text-slate-900 dark:text-slate-100')
+            ].join('');
+        }
+        setText('statsYearTrendMeta', `Balance medio: ${this.formatCurrency(balance / activeMonths)}/mes`);
 
         const isDark = document.documentElement.classList.contains('dark');
         const tickColor = isDark ? '#94a3b8' : '#64748b';
@@ -1319,13 +1590,26 @@ class FinanzasApp {
                             label: 'Ingresos',
                             data: incomeByMonth.map((v) => Math.round(v * 100) / 100),
                             backgroundColor: 'rgba(16, 185, 129, 0.75)',
-                            borderRadius: 4
+                            borderRadius: 4,
+                            order: 2
                         },
                         {
                             label: 'Gastos',
                             data: expenseByMonth.map((v) => Math.round(v * 100) / 100),
                             backgroundColor: 'rgba(239, 68, 68, 0.75)',
-                            borderRadius: 4
+                            borderRadius: 4,
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: 'Balance neto',
+                            data: balanceByMonth,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            pointRadius: 3,
+                            order: 1
                         }
                     ]
                 },
@@ -1362,7 +1646,7 @@ class FinanzasApp {
         if (listTitle) {
             listTitle.textContent = drillGroup ? 'Detalle por subcategoría' : 'Detalle por grupo';
         }
-        if (hint) hint.classList.toggle('hidden', !!drillGroup);
+        if (hint) hint.classList.toggle('hidden', !!drillGroup || slices.length === 0);
 
         this.renderStatsCatsList(
             document.getElementById('statsYearCatsList'),
@@ -1371,45 +1655,51 @@ class FinanzasApp {
             { drillableLevel, budgetMode: 'year' }
         );
 
+        const yearEmpty = document.getElementById('statsYearChartEmpty');
+        const yearWrap = document.getElementById('statsYearChartWrap');
+        const hasYearSlices = top.length > 0;
+        yearEmpty?.classList.toggle('hidden', hasYearSlices);
+        yearWrap?.classList.toggle('hidden', !hasYearSlices);
+
         const topCanvas = document.getElementById('statsYearTopChart');
-        if (topCanvas && typeof Chart !== 'undefined') {
-            if (this._statsYearTopChart) {
-                this._statsYearTopChart.destroy();
-                this._statsYearTopChart = null;
-            }
-            const self = this;
-            this._statsYearTopChart = new Chart(topCanvas, {
-                type: 'bar',
-                data: {
-                    labels: top.map((g) => g.name),
-                    datasets: [{
-                        label: 'Gastos',
-                        data: top.map((g) => Math.round(g.amount * 100) / 100),
-                        backgroundColor: top.map((g) => g.color),
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    onClick(evt, elements) {
-                        if (!drillableLevel || !elements?.length) return;
-                        const idx = elements[0].index;
-                        const slice = top[idx];
-                        if (slice?.drillable) self.setStatsDrillGroup(slice.id);
-                    },
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { ticks: { color: tickColor }, grid: { color: gridColor } },
-                        y: { ticks: { color: tickColor }, grid: { display: false } }
-                    }
-                }
-            });
+        if (this._statsYearTopChart) {
+            this._statsYearTopChart.destroy();
+            this._statsYearTopChart = null;
         }
+        if (!hasYearSlices || !topCanvas || typeof Chart === 'undefined') return;
+
+        const self = this;
+        this._statsYearTopChart = new Chart(topCanvas, {
+            type: 'bar',
+            data: {
+                labels: top.map((g) => g.name),
+                datasets: [{
+                    label: 'Gastos',
+                    data: top.map((g) => Math.round(g.amount * 100) / 100),
+                    backgroundColor: top.map((g) => g.color),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick(evt, elements) {
+                    if (!drillableLevel || !elements?.length) return;
+                    const idx = elements[0].index;
+                    const slice = top[idx];
+                    if (slice?.drillable) self.setStatsDrillGroup(slice.id);
+                },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+                    y: { ticks: { color: tickColor }, grid: { display: false } }
+                }
+            }
+        });
     }
 
-    // —— Peajes Interbiak ——
+    // —— Peajes (Interbiak cuando hay tarifas cargadas; trayectos manuales guardables en caso contrario) ——
     tollYearFromDate(dateStr) {
         if (dateStr && /^\d{4}/.test(dateStr)) return parseInt(dateStr.slice(0, 4), 10);
         return this.currentYear;
@@ -1441,23 +1731,38 @@ class FinanzasApp {
 
         const date = document.getElementById('movimientoFecha')?.value;
         const year = this.tollYearFromDate(date);
-        const has = this.tollsManager?.hasTariffs(year);
-        const hint = document.getElementById('peajeNoTariffsHint');
-        hint?.classList.toggle('hidden', !!has);
+        const has = !!this.tollsManager?.hasTariffs(year);
 
-        const stations = has ? this.tollsManager.getStations(year) : [];
-        const fillSelect = (id) => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            const cur = el.value;
-            el.innerHTML = `<option value="">${id === 'peajeOrigen' ? 'Origen...' : 'Destino...'}</option>`
-                + stations.map((s) => `<option value="${this.escapeHtml(s)}" ${s === cur ? 'selected' : ''}>${this.escapeHtml(s)}</option>`).join('');
-            el.disabled = !has;
-        };
-        fillSelect('peajeOrigen');
-        fillSelect('peajeDestino');
-        this.renderPeajeFavorites(year);
-        this.onPeajeRouteChange();
+        const interbiakMode = document.getElementById('peajeInterbiakMode');
+        const customMode = document.getElementById('peajeCustomMode');
+        interbiakMode?.classList.toggle('hidden', !has);
+        customMode?.classList.toggle('hidden', has);
+
+        if (has) {
+            const yearMeta = document.getElementById('peajeInterbiakYearMeta');
+            if (yearMeta) yearMeta.textContent = `Tarifas ${year}`;
+            const stations = this.tollsManager.getStations(year);
+            const fillSelect = (id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const cur = el.value;
+                el.innerHTML = `<option value="">${id === 'peajeOrigen' ? 'Origen...' : 'Destino...'}</option>`
+                    + stations.map((s) => `<option value="${this.escapeHtml(s)}" ${s === cur ? 'selected' : ''}>${this.escapeHtml(s)}</option>`).join('');
+                el.disabled = false;
+            };
+            fillSelect('peajeOrigen');
+            fillSelect('peajeDestino');
+            this.renderPeajeFavorites(year);
+            this.onPeajeRouteChange();
+        } else {
+            const amountEl = document.getElementById('movimientoImporte');
+            const precioEl = document.getElementById('peajeCustomPrecio');
+            if (precioEl && amountEl && amountEl.value && !precioEl.value) {
+                precioEl.value = amountEl.value;
+            }
+            this.renderPeajeCustomRoutes();
+            this.syncCustomPeajeUpdateButton();
+        }
     }
 
     renderPeajeFavorites(year) {
@@ -1471,7 +1776,7 @@ class FinanzasApp {
         box.innerHTML = favs.map((f) => {
             const price = this.tollsManager.getPrice(year, f.from, f.to);
             const priceLabel = price != null ? ` · ${price.toFixed(2)}€` : '';
-            return `<button type="button" class="peaje-fav-chip text-xs px-2 py-1 rounded-full border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-800 text-amber-900 dark:text-amber-100" data-from="${this.escapeHtml(f.from)}" data-to="${this.escapeHtml(f.to)}">${this.escapeHtml(f.from)} → ${this.escapeHtml(f.to)}${priceLabel}</button>`;
+            return `<button type="button" class="peaje-fav-chip text-xs px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors" data-from="${this.escapeHtml(f.from)}" data-to="${this.escapeHtml(f.to)}">${this.escapeHtml(f.from)} → ${this.escapeHtml(f.to)}${priceLabel}</button>`;
         }).join('');
         box.querySelectorAll('.peaje-fav-chip').forEach((chip) => {
             chip.addEventListener('click', () => {
@@ -1490,6 +1795,7 @@ class FinanzasApp {
         const to = document.getElementById('peajeDestino')?.value;
         const date = document.getElementById('movimientoFecha')?.value;
         const year = this.tollYearFromDate(date);
+        if (!this.tollsManager?.hasTariffs(year)) return;
         const priceHint = document.getElementById('peajePriceHint');
         const descEl = document.getElementById('movimientoObservaciones');
         const amountEl = document.getElementById('movimientoImporte');
@@ -1499,15 +1805,14 @@ class FinanzasApp {
             const price = this.tollsManager?.getPrice(year, from, to);
             if (price != null && amountEl) {
                 amountEl.value = price.toFixed(2);
+                this.updateMovementBalancePreview();
                 if (priceHint) {
                     priceHint.textContent = price === 0
                         ? `Sin peaje (0,00 €) en ${year}`
                         : `Tarifa ligeros ${year}: ${price.toFixed(2)} €`;
                 }
             } else if (priceHint) {
-                priceHint.textContent = this.tollsManager?.hasTariffs(year)
-                    ? 'Sin tarifa para este trayecto — indica importe'
-                    : 'Sin tarifas importadas — indica importe';
+                priceHint.textContent = 'Sin tarifa para este trayecto — indica importe';
             }
         } else if (priceHint) {
             priceHint.textContent = '';
@@ -1516,7 +1821,7 @@ class FinanzasApp {
         const favBtn = document.getElementById('peajeFavBtn');
         if (favBtn && this.tollsManager && from && to) {
             const isFav = this.tollsManager.isFavorite(from, to);
-            favBtn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 inline"></i> ${isFav ? 'Quitar favorito' : 'Favorito'}`;
+            favBtn.innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 inline mr-1"></i>${isFav ? 'Quitar favorito' : 'Favorito'}`;
             setTimeout(() => lucide.createIcons(), 30);
         }
     }
@@ -1544,25 +1849,242 @@ class FinanzasApp {
         this.refreshPeajeUI();
     }
 
+    // —— Peajes manuales guardables (cuando no hay tarifas Interbiak) ——
+    getMatchedCustomTollRoute() {
+        if (!this.tollsManager) return null;
+        if (this._selectedCustomTollRouteId) {
+            const byId = this.tollsManager.findCustomRouteById(this._selectedCustomTollRouteId);
+            if (byId) {
+                const from = document.getElementById('peajeCustomOrigen')?.value.trim() || '';
+                const to = document.getElementById('peajeCustomDestino')?.value.trim() || '';
+                if (!from && !to) return byId;
+                if (byId.from.toLowerCase() === from.toLowerCase() && byId.to.toLowerCase() === to.toLowerCase()) {
+                    return byId;
+                }
+            }
+        }
+        const from = document.getElementById('peajeCustomOrigen')?.value.trim() || '';
+        const to = document.getElementById('peajeCustomDestino')?.value.trim() || '';
+        if (!from || !to) return null;
+        return this.tollsManager.findCustomRoute(from, to);
+    }
+
+    renderPeajeCustomRoutes() {
+        const listEl = document.getElementById('peajeCustomSavedList');
+        if (!listEl || !this.tollsManager) return;
+        const routes = this.tollsManager.getCustomRoutes();
+        if (!routes.length) {
+            listEl.innerHTML = '<p class="text-[11px] text-amber-800/75 dark:text-amber-300/75">Sin trayectos guardados todavía. Escribe origen, destino y precio para guardarlo.</p>';
+            return;
+        }
+        listEl.innerHTML = routes.map((r) => {
+            const selected = String(this._selectedCustomTollRouteId || '') === String(r.id);
+            const priceText = r.price != null ? ` · ${Number(r.price).toFixed(2)}€` : '';
+            const cls = selected
+                ? 'border-amber-600 bg-amber-100 dark:bg-amber-900/50 text-amber-950 dark:text-amber-50'
+                : 'border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-amber-950/30';
+            return `
+                <div class="inline-flex items-center rounded-lg border ${cls} text-xs overflow-hidden">
+                    <button type="button" class="peaje-custom-route-btn px-2.5 py-1 font-medium whitespace-nowrap" data-route-id="${this.escapeHtml(r.id)}">${this.escapeHtml(r.from)} → ${this.escapeHtml(r.to)}${priceText}</button>
+                    <button type="button" class="peaje-custom-del-btn px-1.5 py-1 text-amber-700/70 dark:text-amber-300/70 hover:text-red-600 dark:hover:text-red-400 border-l border-amber-200 dark:border-amber-800" data-route-id="${this.escapeHtml(r.id)}" title="Eliminar trayecto guardado" aria-label="Eliminar trayecto">&times;</button>
+                </div>`;
+        }).join('');
+
+        listEl.querySelectorAll('.peaje-custom-route-btn').forEach((btn) => {
+            btn.addEventListener('click', () => this.selectPeajeCustomRoute(btn.dataset.routeId));
+        });
+        listEl.querySelectorAll('.peaje-custom-del-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.deletePeajeCustomRoute(btn.dataset.routeId);
+            });
+        });
+    }
+
+    selectPeajeCustomRoute(routeId) {
+        const route = this.tollsManager?.findCustomRouteById(routeId);
+        if (!route) return;
+        this._selectedCustomTollRouteId = route.id;
+
+        const fromEl = document.getElementById('peajeCustomOrigen');
+        const toEl = document.getElementById('peajeCustomDestino');
+        const precioEl = document.getElementById('peajeCustomPrecio');
+        const amountEl = document.getElementById('movimientoImporte');
+        const descEl = document.getElementById('movimientoObservaciones');
+
+        if (fromEl) fromEl.value = route.from;
+        if (toEl) toEl.value = route.to;
+        if (route.price != null) {
+            const formatted = Number(route.price).toFixed(2);
+            if (precioEl) precioEl.value = formatted;
+            if (amountEl) amountEl.value = formatted;
+        } else if (precioEl) {
+            precioEl.value = amountEl?.value || '';
+        }
+        if (descEl) descEl.value = `Peaje ${route.from} → ${route.to}`;
+
+        this.renderPeajeCustomRoutes();
+        this.syncCustomPeajeUpdateButton();
+        this.updateMovementBalancePreview();
+    }
+
+    onPeajeCustomRouteChange() {
+        const from = document.getElementById('peajeCustomOrigen')?.value.trim() || '';
+        const to = document.getElementById('peajeCustomDestino')?.value.trim() || '';
+        const descEl = document.getElementById('movimientoObservaciones');
+        if (from && to && descEl) {
+            descEl.value = `Peaje ${from} → ${to}`;
+        }
+        const matched = this.tollsManager?.findCustomRoute(from, to);
+        this._selectedCustomTollRouteId = matched ? matched.id : null;
+        if (matched && matched.price != null) {
+            const precioEl = document.getElementById('peajeCustomPrecio');
+            const amountEl = document.getElementById('movimientoImporte');
+            const val = Number(matched.price).toFixed(2);
+            if (precioEl && !precioEl.value) precioEl.value = val;
+            if (amountEl && !amountEl.value) amountEl.value = val;
+        }
+        this.renderPeajeCustomRoutes();
+        this.syncCustomPeajeUpdateButton();
+        this.updateMovementBalancePreview();
+    }
+
+    onCustomPeajePriceFieldInput() {
+        const precioEl = document.getElementById('peajeCustomPrecio');
+        const amountEl = document.getElementById('movimientoImporte');
+        if (precioEl && amountEl && precioEl.value !== amountEl.value) {
+            amountEl.value = precioEl.value;
+            this.updateMovementBalancePreview();
+        }
+        this.syncCustomPeajeUpdateButton();
+    }
+
+    onCustomPeajeAmountInput() {
+        const customMode = document.getElementById('peajeCustomMode');
+        if (!this.isPeajeCategorySelected() || !customMode || customMode.classList.contains('hidden')) return;
+        const amountEl = document.getElementById('movimientoImporte');
+        const precioEl = document.getElementById('peajeCustomPrecio');
+        if (precioEl && amountEl && precioEl.value !== amountEl.value) {
+            precioEl.value = amountEl.value;
+        }
+        this.syncCustomPeajeUpdateButton();
+    }
+
+    syncCustomPeajeUpdateButton() {
+        const btn = document.getElementById('peajeCustomUpdatePriceBtn');
+        const hint = document.getElementById('peajeCustomHint');
+        if (!btn) return;
+        const matched = this.getMatchedCustomTollRoute();
+        const rawPrice = document.getElementById('peajeCustomPrecio')?.value ?? document.getElementById('movimientoImporte')?.value;
+        const currentPrice = rawPrice !== '' && rawPrice != null ? parseFloat(rawPrice) : NaN;
+        const validPrice = Number.isFinite(currentPrice) && currentPrice >= 0;
+
+        const differs = !!(matched && validPrice && (
+            matched.price == null || Math.abs(Number(matched.price) - currentPrice) > 0.005
+        ));
+        btn.classList.toggle('hidden', !differs);
+
+        if (hint) {
+            if (matched) {
+                hint.textContent = differs && matched.price != null
+                    ? `Guardado: ${Number(matched.price).toFixed(2)} €`
+                    : (matched.price != null ? `Precio guardado: ${Number(matched.price).toFixed(2)} €` : 'Trayecto guardado');
+            } else {
+                hint.textContent = '';
+            }
+        }
+    }
+
+    swapPeajeCustomRoute() {
+        const fromEl = document.getElementById('peajeCustomOrigen');
+        const toEl = document.getElementById('peajeCustomDestino');
+        if (!fromEl || !toEl) return;
+        const a = fromEl.value;
+        fromEl.value = toEl.value;
+        toEl.value = a;
+        this.onPeajeCustomRouteChange();
+    }
+
+    async savePeajeCustomRoute() {
+        if (!this.tollsManager) return;
+        const from = document.getElementById('peajeCustomOrigen')?.value.trim() || '';
+        const to = document.getElementById('peajeCustomDestino')?.value.trim() || '';
+        const rawPrice = document.getElementById('peajeCustomPrecio')?.value || document.getElementById('movimientoImporte')?.value;
+        const price = rawPrice !== '' && rawPrice != null ? parseFloat(rawPrice) : null;
+
+        if (!from || !to) {
+            this.showToast('Indica origen y destino para guardar el trayecto', 'warning');
+            return;
+        }
+        if (from.toLowerCase() === to.toLowerCase()) {
+            this.showToast('Origen y destino deben ser distintos', 'warning');
+            return;
+        }
+        if (price != null && (!Number.isFinite(price) || price < 0)) {
+            this.showToast('Indica un precio válido', 'warning');
+            return;
+        }
+
+        const res = await this.tollsManager.upsertCustomRoute(this.db, { from, to, price });
+        const saved = res?.route || res;
+        if (!saved?.id) return;
+        this._selectedCustomTollRouteId = saved.id;
+        const descEl = document.getElementById('movimientoObservaciones');
+        if (descEl && !descEl.value.trim()) descEl.value = `Peaje ${saved.from} → ${saved.to}`;
+        this.renderPeajeCustomRoutes();
+        this.syncCustomPeajeUpdateButton();
+        this.notifyDriveDataChanged();
+        this.showToast(
+            res?.action === 'updated' ? 'Trayecto actualizado en peajes' : 'Trayecto guardado en peajes',
+            'success'
+        );
+        setTimeout(() => lucide.createIcons(), 30);
+    }
+
+    async updatePeajeCustomRoutePrice() {
+        if (!this.tollsManager) return;
+        const matched = this.getMatchedCustomTollRoute();
+        if (!matched) return;
+        const rawPrice = document.getElementById('peajeCustomPrecio')?.value ?? document.getElementById('movimientoImporte')?.value;
+        const price = parseFloat(rawPrice);
+        if (!Number.isFinite(price) || price < 0) {
+            this.showToast('Indica un precio válido para actualizar', 'warning');
+            return;
+        }
+        await this.tollsManager.updateCustomRoutePrice(this.db, matched.id, price);
+        this.renderPeajeCustomRoutes();
+        this.syncCustomPeajeUpdateButton();
+        this.notifyDriveDataChanged();
+        this.showToast(`Precio actualizado a ${price.toFixed(2)} €`, 'success');
+    }
+
+    async deletePeajeCustomRoute(routeId) {
+        if (!this.tollsManager) return;
+        await this.tollsManager.deleteCustomRoute(this.db, routeId);
+        if (String(this._selectedCustomTollRouteId || '') === String(routeId)) {
+            this._selectedCustomTollRouteId = null;
+        }
+        this.renderPeajeCustomRoutes();
+        this.syncCustomPeajeUpdateButton();
+        this.notifyDriveDataChanged();
+        this.showToast('Trayecto guardado eliminado', 'info');
+    }
+
     updateTollSettingsUI() {
         const yearInput = document.getElementById('tollTariffYear');
         const status = document.getElementById('tollTariffStatus');
         if (!yearInput) return;
         if (!yearInput.value) yearInput.value = String(this.currentYear);
         const year = parseInt(yearInput.value, 10) || this.currentYear;
-        const link = document.getElementById('tollPdfHelpLink');
-        if (link) {
-            link.href = `https://interbiak.bizkaia.eus/fitxategiak/Dokumentuak/Tarifas/Bidesariak%20AP8-AP1%2001-01-${year}.pdf`;
-        }
         if (!status || !this.tollsManager) return;
         if (this.tollsManager.hasTariffs(year)) {
             const n = this.tollsManager.countRoutes(year);
             const data = this.tollsManager.getYearData(year);
             status.textContent = `${year}: ${n} trayectos · ${data?.stations?.length || 0} estaciones (${data?.source || 'import'})`;
-            status.className = 'text-xs text-emerald-600 dark:text-emerald-400';
+            status.className = 'text-xs font-mono tabular-nums text-emerald-600 dark:text-emerald-400';
         } else {
-            status.textContent = `${year}: sin tarifas importadas`;
-            status.className = 'text-xs text-gray-600 dark:text-gray-400';
+            status.textContent = `${year}: sin tarifas Interbiak importadas`;
+            status.className = 'text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400';
         }
     }
 
@@ -1572,10 +2094,10 @@ class FinanzasApp {
         if (!file || !this.tollsManager) return;
         const year = parseInt(document.getElementById('tollTariffYear')?.value, 10) || this.currentYear;
         try {
-            this.showToast('Importando tarifas…', 'info');
+            this.showToast('Importando tarifas Interbiak…', 'info');
             const result = await this.tollsManager.importFile(this.db, file, year);
             if (result.multi) {
-                this.showToast(`Tarifas importadas: años ${result.years.join(', ')}`, 'success');
+                this.showToast(`Tarifas Interbiak importadas: años ${result.years.join(', ')}`, 'success');
             } else {
                 this.showToast(`${result.year}: ${result.routes} trayectos (${result.source})`, 'success');
                 const yearInput = document.getElementById('tollTariffYear');
@@ -1595,8 +2117,8 @@ class FinanzasApp {
         if (!this.tollsManager) return;
         const year = parseInt(document.getElementById('tollTariffYear')?.value, 10) || this.currentYear;
         const ok = await this.showConfirm({
-            title: 'Borrar tarifas',
-            message: `¿Eliminar las tarifas de peaje del año ${year}?`,
+            title: 'Borrar tarifas Interbiak',
+            message: `¿Eliminar las tarifas de peaje Interbiak del año ${year}?`,
             confirmLabel: 'Borrar',
             danger: true
         });
@@ -3716,12 +4238,49 @@ class FinanzasApp {
             setVal('rentaEpsvExtra', currentParams.epsvExtraManual);
 
             this._bindDeclaracionInputs();
+            this.setDeclaracionTab(this.activeDeclaracionTab || 'resumen');
+            this.filterDeclaracionDeductions(this.activeDeclaracionDedFilter || 'all');
             await this.calculateAndDisplayTaxDeclaration();
 
         } catch (error) {
             console.error('Error cargando vista declaración:', error);
             this.showToast('Error al cargar la declaración fiscal', 'error');
         }
+    }
+
+    setDeclaracionTab(tabName = 'resumen') {
+        const valid = ['resumen', 'fuentes', 'deducciones', 'escalas'];
+        const target = valid.includes(tabName) ? tabName : 'resumen';
+        this.activeDeclaracionTab = target;
+        const activeCls = ['bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+        document.querySelectorAll('#rentaSubTabs .renta-tab-btn').forEach((btn) => {
+            const active = btn.dataset.rentaTab === target;
+            btn.classList.remove(...activeCls, ...inactiveCls);
+            btn.classList.add(...(active ? activeCls : inactiveCls));
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('#declaracionView .renta-tab-panel').forEach((panel) => {
+            panel.classList.toggle('hidden', panel.dataset.rentaPanel !== target);
+        });
+    }
+
+    filterDeclaracionDeductions(blockKey = 'all') {
+        const target = blockKey || 'all';
+        this.activeDeclaracionDedFilter = target;
+        const activeCls = ['bg-blue-600', 'text-white'];
+        const inactiveCls = ['bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700'];
+        document.querySelectorAll('#rentaDedBlockFilter .renta-ded-filter-btn').forEach((btn) => {
+            const active = btn.dataset.dedFilter === target;
+            btn.classList.remove(...activeCls, ...inactiveCls);
+            btn.classList.add(...(active ? activeCls : inactiveCls));
+        });
+        document.querySelectorAll('#rentaPersonalDetails [data-ded-block]').forEach((badgeEl) => {
+            const card = badgeEl.closest('.border');
+            if (!card) return;
+            const match = target === 'all' || badgeEl.dataset.dedBlock === target;
+            card.classList.toggle('hidden', !match);
+        });
     }
 
     renderRemuneradaMonthlyTable(remSummary) {
@@ -4066,6 +4625,18 @@ class FinanzasApp {
 
         document.getElementById('openRentaAdjustModalBtn')?.addEventListener('click', () => {
             this.openRentaAdjustModal();
+        });
+
+        document.getElementById('rentaSubTabs')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-renta-tab]');
+            if (!btn) return;
+            this.setDeclaracionTab(btn.dataset.rentaTab);
+        });
+
+        document.getElementById('rentaDedBlockFilter')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-ded-filter]');
+            if (!btn) return;
+            this.filterDeclaracionDeductions(btn.dataset.dedFilter);
         });
 
         let rentalDebounce = null;
@@ -4938,6 +5509,40 @@ class FinanzasApp {
         }
     }
 
+    isAccountCoherenceEnabledSync() {
+        const settingRow = (this.state?.settings || []).find(s => s.key === 'accountCoherenceEnabled');
+        return settingRow ? (settingRow.value === true || settingRow.value === 'true') : true;
+    }
+
+    hasJointAccountSync() {
+        return (this.state?.accounts || []).some(a => a && a.isActive !== false && !!a.isJoint);
+    }
+
+    shouldHideGastoParejaOptionSync() {
+        return this.isAccountCoherenceEnabledSync() && this.hasJointAccountSync();
+    }
+
+    syncGastoParejaVisibility() {
+        const wrap = document.getElementById('movimientoGastoParejaWrap');
+        if (!wrap) return;
+        const hide = this.shouldHideGastoParejaOptionSync();
+        wrap.classList.toggle('hidden', hide);
+        if (hide) {
+            const select = document.getElementById('movimientoCuenta');
+            const accountId = select?.value;
+            const account = accountId ? (this.state.accounts || []).find(a => String(a.id) === String(accountId)) : null;
+            const gastoPareja = document.getElementById('movimientoGastoPareja');
+            const pctWrap = document.getElementById('movimientoParejaPctWrap');
+            const pctInput = document.getElementById('movimientoParejaPct');
+            const isJoint = !!account?.isJoint;
+            if (gastoPareja) gastoPareja.checked = isJoint;
+            if (pctWrap) pctWrap.classList.toggle('hidden', !isJoint);
+            if (pctInput && isJoint) {
+                pctInput.value = this.getAccountOwnershipPercent(account);
+            }
+        }
+    }
+
     // Actualizar selectores de cuentas
     async updateAccountSelectors(options = {}) {
         try {
@@ -4945,6 +5550,7 @@ class FinanzasApp {
             const balances = await this.accountsManager.calculateCurrentBalances(this.db);
             this._accountBalancesCache = balances || {};
             const accounts = await this.accountsManager.getAccounts(this.db);
+            this.state.accounts = accounts;
             const coherenceEnabled = await this.accountsManager.isAccountCoherenceEnabled(this.db);
             const rules = this.getDefaultAccountRules();
             const hasAccount = (id) => id != null && id !== '' && accounts.some(a => String(a.id) === String(id));
@@ -4986,6 +5592,8 @@ class FinanzasApp {
                 }
                 this.syncGastoParejaWithAccount();
             }
+
+            this.syncGastoParejaVisibility();
 
             const origen = document.getElementById('movimientoCuentaOrigen');
             const destino = document.getElementById('movimientoCuentaDestino');
@@ -5038,10 +5646,11 @@ class FinanzasApp {
     }
 
     syncGastoParejaWithAccount() {
-        if (this.editingTransactionId != null) return;
+        this.syncGastoParejaVisibility();
+        if (this.editingTransactionId != null && !this.shouldHideGastoParejaOptionSync()) return;
         const select = document.getElementById('movimientoCuenta');
         const accountId = select?.value;
-        const account = accountId ? this.state.accounts.find(a => String(a.id) === String(accountId)) : null;
+        const account = accountId ? (this.state.accounts || []).find(a => String(a.id) === String(accountId)) : null;
         const gastoPareja = document.getElementById('movimientoGastoPareja');
         const wrap = document.getElementById('movimientoParejaPctWrap');
         const pctInput = document.getElementById('movimientoParejaPct');
@@ -5051,6 +5660,9 @@ class FinanzasApp {
             if (pctInput) {
                 pctInput.value = account.ownershipPercent || this.getPartnerSharePercent();
             }
+        } else if (this.shouldHideGastoParejaOptionSync()) {
+            if (gastoPareja) gastoPareja.checked = false;
+            if (wrap) wrap.classList.add('hidden');
         }
     }
 
@@ -5567,6 +6179,14 @@ class FinanzasApp {
         if (count) count.value = '12';
         this.toggleRecurrenceFields();
 
+        const peajeCustomOrigen = document.getElementById('peajeCustomOrigen');
+        const peajeCustomDestino = document.getElementById('peajeCustomDestino');
+        const peajeCustomPrecio = document.getElementById('peajeCustomPrecio');
+        if (peajeCustomOrigen) peajeCustomOrigen.value = '';
+        if (peajeCustomDestino) peajeCustomDestino.value = '';
+        if (peajeCustomPrecio) peajeCustomPrecio.value = '';
+        this._selectedCustomTollRouteId = null;
+
         const gastoPareja = document.getElementById('movimientoGastoPareja');
         const parejaPct = document.getElementById('movimientoParejaPct');
         const parejaWrap = document.getElementById('movimientoParejaPctWrap');
@@ -5588,6 +6208,7 @@ class FinanzasApp {
         this.renderRegistroPartidaPicker();
         this.renderRegistroIncomePicker();
         this.updateAccountSelectors({ forceDefaultForType: keepTipo });
+        this.syncGastoParejaVisibility();
         amount?.focus();
     }
 
@@ -6037,16 +6658,35 @@ class FinanzasApp {
                     return;
                 }
 
-                const gastoParejaCheckbox = document.getElementById('movimientoGastoPareja');
-                const isShared = !!gastoParejaCheckbox?.checked;
-                const partnerPctInput = document.getElementById('movimientoParejaPct');
-                const partnerSharePercent = isShared
-                    ? (parseFloat(partnerPctInput?.value) || this.getPartnerSharePercent())
+                const hideGastoPareja = this.shouldHideGastoParejaOptionSync();
+                const selectedAcc = accountId != null
+                    ? (this.state.accounts || []).find(a => String(a.id) === String(accountId))
                     : null;
+                let isShared = false;
+                let partnerSharePercent = null;
+                let accountOwnerPct = 100;
 
-                const accountOwnerPct = accountId != null
-                    ? this.getOwnershipPercentForAccountId(accountId)
-                    : (isShared ? partnerSharePercent : 100);
+                if (hideGastoPareja) {
+                    if (selectedAcc?.isJoint) {
+                        accountOwnerPct = this.getAccountOwnershipPercent(selectedAcc);
+                        isShared = true;
+                        partnerSharePercent = accountOwnerPct;
+                    } else {
+                        accountOwnerPct = 100;
+                        isShared = false;
+                        partnerSharePercent = null;
+                    }
+                } else {
+                    const gastoParejaCheckbox = document.getElementById('movimientoGastoPareja');
+                    isShared = !!gastoParejaCheckbox?.checked;
+                    const partnerPctInput = document.getElementById('movimientoParejaPct');
+                    partnerSharePercent = isShared
+                        ? (parseFloat(partnerPctInput?.value) || this.getPartnerSharePercent())
+                        : null;
+                    accountOwnerPct = accountId != null
+                        ? this.getOwnershipPercentForAccountId(accountId)
+                        : (isShared ? partnerSharePercent : 100);
+                }
 
                 const noteText = (document.getElementById('movimientoObservaciones')?.value || '').trim();
                 base = {
@@ -6453,6 +7093,7 @@ class FinanzasApp {
             this.syncPeajePanelVisibility();
         }
 
+        this.syncGastoParejaVisibility();
         this.syncRegistroPickerSelection();
         this.updateMovementBalancePreview();
         this.showToast('Editando movimiento', 'info');
@@ -6560,6 +7201,7 @@ class FinanzasApp {
             this.syncPeajePanelVisibility();
         }
 
+        this.syncGastoParejaVisibility();
         this.syncRegistroPickerSelection();
         this.updateMovementBalancePreview();
         this.showToast('Movimiento listo para revisar y aceptar', 'info');
@@ -9417,9 +10059,17 @@ class FinanzasApp {
             tpl.accountId = document.getElementById('movimientoCuenta')?.value || null;
             tpl.category = document.getElementById('movimientoCategoria')?.value || '';
             tpl.subcategory = document.getElementById('movimientoSubcategoria')?.value || '';
-            tpl.sharedWithPartner = !!document.getElementById('movimientoGastoPareja')?.checked;
-            const pct = parseFloat(document.getElementById('movimientoParejaPct')?.value);
-            tpl.partnerSharePercent = tpl.sharedWithPartner && Number.isFinite(pct) ? pct : null;
+            const selectedAcc = tpl.accountId
+                ? (this.state.accounts || []).find(a => String(a.id) === String(tpl.accountId))
+                : null;
+            if (this.shouldHideGastoParejaOptionSync()) {
+                tpl.sharedWithPartner = !!selectedAcc?.isJoint;
+                tpl.partnerSharePercent = tpl.sharedWithPartner ? this.getAccountOwnershipPercent(selectedAcc) : null;
+            } else {
+                tpl.sharedWithPartner = !!document.getElementById('movimientoGastoPareja')?.checked;
+                const pct = parseFloat(document.getElementById('movimientoParejaPct')?.value);
+                tpl.partnerSharePercent = tpl.sharedWithPartner && Number.isFinite(pct) ? pct : null;
+            }
             if (!tpl.category && !tpl.amount && !tpl.description) {
                 this.showToast('Selecciona al menos una categoría o importe antes de guardar', 'warning');
                 return;
@@ -9516,6 +10166,7 @@ class FinanzasApp {
                     this.renderRegistroGroupPicker();
                     this.renderRegistroPartidaPicker();
                     this.syncPeajePanelVisibility();
+                    this.syncGastoParejaVisibility();
                 } else {
                     const incEl = document.getElementById('movimientoTipoIngreso');
                     if (incEl) incEl.value = tpl.category || '';
@@ -9725,10 +10376,35 @@ class FinanzasApp {
             bindDefaultAccountChange(defIncSelect, 'incomeAccountId');
             bindDefaultAccountChange(defTrOrigSelect, 'transferOriginId');
             bindDefaultAccountChange(defTrDestSelect, 'transferDestId');
+
+            document.getElementById('settingsTabs')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-settings-tab]');
+                if (!btn) return;
+                this.setSettingsTab(btn.dataset.settingsTab);
+            });
         }
 
+        this.setSettingsTab(this.activeSettingsTab || 'general');
         document.getElementById('settingsModal').classList.remove('hidden');
         setTimeout(() => lucide.createIcons(), 50);
+    }
+
+    setSettingsTab(tabName = 'general') {
+        const valid = ['general', 'cuentas', 'fiscal', 'peajes', 'datos'];
+        const target = valid.includes(tabName) ? tabName : 'general';
+        this.activeSettingsTab = target;
+        const activeCls = ['bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+        document.querySelectorAll('#settingsTabs .settings-tab-btn').forEach((btn) => {
+            const active = btn.dataset.settingsTab === target;
+            btn.classList.remove(...activeCls, ...inactiveCls);
+            btn.classList.add(...(active ? activeCls : inactiveCls));
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('#settingsModal .settings-tab-panel').forEach((panel) => {
+            panel.classList.toggle('hidden', panel.dataset.settingsPanel !== target);
+        });
+        setTimeout(() => lucide.createIcons(), 30);
     }
 
     isSettingTruthy(key) {
@@ -10654,18 +11330,12 @@ class FinanzasApp {
     getProjectionPreferences() {
         const def = this.accountsManager?.getDefaultProjectionConfig() || {
             monthsToProject: 12,
-            includeInflation: true,
-            inflationRate: 0.03,
             includeSeasonality: true,
             seasonalFactors: { 1: 1.2, 2: 0.9, 3: 1, 4: 1, 5: 1.1, 6: 1.1, 7: 1.2, 8: 1.1, 9: 1, 10: 1, 11: 1.1, 12: 1.3 }
         };
         const raw = this.getSettingValue('projectionPreferences', null);
         const monthsNum = parseInt(raw?.months ?? def.monthsToProject, 10);
         const months = [6, 12, 24].includes(monthsNum) ? monthsNum : 12;
-        const inflationPctRaw = raw?.inflationRatePct ?? (def.inflationRate * 100);
-        const inflationRatePct = Number.isFinite(parseFloat(inflationPctRaw))
-            ? Math.max(0, Math.min(30, parseFloat(inflationPctRaw)))
-            : 3;
         const seasonalFactors = { ...def.seasonalFactors };
         if (raw?.seasonalFactors && typeof raw.seasonalFactors === 'object') {
             for (let m = 1; m <= 12; m++) {
@@ -10677,8 +11347,6 @@ class FinanzasApp {
         }
         return {
             months,
-            includeInflation: raw?.includeInflation !== undefined ? !!raw.includeInflation : !!def.includeInflation,
-            inflationRatePct: Math.round(inflationRatePct * 10) / 10,
             includeSeasonality: raw?.includeSeasonality !== undefined ? !!raw.includeSeasonality : !!def.includeSeasonality,
             seasonalFactors,
             excludedAccountIds: Array.isArray(raw?.excludedAccountIds) ? raw.excludedAccountIds.map((id) => String(id)) : []
@@ -10719,19 +11387,6 @@ class FinanzasApp {
             document.getElementById('projectionConfigPanel')?.classList.toggle('hidden');
         });
 
-        document.getElementById('projIncludeInflation')?.addEventListener('change', async (e) => {
-            await this.saveProjectionPreferences({ includeInflation: !!e.target.checked });
-            await this.loadProjectionData();
-        });
-
-        document.getElementById('projInflationRate')?.addEventListener('change', async (e) => {
-            const val = parseFloat(e.target.value);
-            const clamped = Number.isFinite(val) ? Math.max(0, Math.min(30, val)) : 3;
-            e.target.value = String(clamped);
-            await this.saveProjectionPreferences({ inflationRatePct: clamped });
-            await this.loadProjectionData();
-        });
-
         document.getElementById('projIncludeSeasonality')?.addEventListener('change', async (e) => {
             await this.saveProjectionPreferences({ includeSeasonality: !!e.target.checked });
             await this.loadProjectionData();
@@ -10755,13 +11410,6 @@ class FinanzasApp {
             btn.classList.remove(...activeCls, ...inactiveCls);
             btn.classList.add(...(active ? activeCls : inactiveCls));
         });
-
-        const infCheck = document.getElementById('projIncludeInflation');
-        const infRate = document.getElementById('projInflationRate');
-        const infWrap = document.getElementById('projInflationRateWrap');
-        if (infCheck) infCheck.checked = !!p.includeInflation;
-        if (infRate) infRate.value = String(p.inflationRatePct);
-        if (infWrap) infWrap.classList.toggle('opacity-50', !p.includeInflation);
 
         const seaCheck = document.getElementById('projIncludeSeasonality');
         const seaGrid = document.getElementById('projSeasonalityGrid');
@@ -10822,7 +11470,7 @@ class FinanzasApp {
         }
     }
 
-    // Cargar proyección de saldos (parametrizable) y graficarla
+    // Cargar proyección de saldos (sin inflación, base mensual real y con flujo mensual neto)
     async loadProjectionData() {
         try {
             const accounts = await this.accountsManager.getAccounts(this.db);
@@ -10846,10 +11494,11 @@ class FinanzasApp {
                 { excludedAccountIds: prefs.excludedAccountIds }
             );
 
+            const summary = projectionResult.summary || {};
             if (subtitleEl) {
                 const extras = [];
-                if (prefs.includeInflation) extras.push(`inflación ${prefs.inflationRatePct}%`);
                 if (prefs.includeSeasonality) extras.push('estacional');
+                if (summary.minBalance < 0) extras.push('alerta saldo negativo');
                 subtitleEl.textContent = `${projectionResult.label} · ${prefs.months} meses${extras.length ? ' · ' + extras.join(' · ') : ''}`;
             }
 
@@ -10857,11 +11506,18 @@ class FinanzasApp {
                 const startBal = projectionResult.currentBalance || 0;
                 const endBal = projectionResult.projections[projectionResult.projections.length - 1].projectedBalance || 0;
                 const delta = endBal - startBal;
+                const monthlyNet = summary.avgMonthlyNet ?? (delta / Math.max(1, projectionResult.projections.length));
                 const startEl = document.getElementById('projSummaryStart');
                 const endEl = document.getElementById('projSummaryEnd');
+                const monthlyNetEl = document.getElementById('projSummaryMonthlyNet');
                 const deltaEl = document.getElementById('projSummaryDelta');
                 if (startEl) startEl.textContent = this.formatCurrency(startBal);
                 if (endEl) endEl.textContent = this.formatCurrency(endBal);
+                if (monthlyNetEl) {
+                    const sign = monthlyNet > 0 ? '+' : '';
+                    monthlyNetEl.textContent = `${sign}${this.formatCurrency(monthlyNet)}`;
+                    monthlyNetEl.className = `font-mono tabular-nums font-semibold ${monthlyNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+                }
                 if (deltaEl) {
                     const sign = delta > 0 ? '+' : '';
                     deltaEl.textContent = `${sign}${this.formatCurrency(delta)}`;
@@ -10877,15 +11533,15 @@ class FinanzasApp {
                 window.projectionChartInstance.destroy();
             }
 
-            const labels = projectionResult.projections.map(p => {
-                const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-                return `${months[p.month - 1]} ${p.year}`;
-            });
-            const data = projectionResult.projections.map(p => p.projectedBalance);
+            const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const points = projectionResult.projections || [];
+            const labels = ['Hoy', ...points.map(p => `${monthNames[p.month - 1]} ${p.year}`)];
+            const data = [projectionResult.currentBalance || 0, ...points.map(p => p.projectedBalance)];
 
             const isDark = document.documentElement.classList.contains('dark');
             const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
             const tickColor = isDark ? '#94a3b8' : '#64748b';
+            const self = this;
 
             window.projectionChartInstance = new Chart(ctx, {
                 type: 'line',
@@ -10898,7 +11554,8 @@ class FinanzasApp {
                         backgroundColor: 'rgba(59, 130, 246, 0.1)',
                         fill: true,
                         tension: 0.3,
-                        borderWidth: 2
+                        borderWidth: 2,
+                        pointRadius: 3
                     }]
                 },
                 options: {
@@ -10926,7 +11583,18 @@ class FinanzasApp {
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
-                                    return context.dataset.label + ': ' + context.raw.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+                                    const idx = context.dataIndex;
+                                    if (idx === 0) {
+                                        return `Saldo actual: ${self.formatCurrency(context.raw)}`;
+                                    }
+                                    const pt = points[idx - 1];
+                                    if (!pt) return `Saldo: ${self.formatCurrency(context.raw)}`;
+                                    return [
+                                        `Saldo est.: ${self.formatCurrency(pt.projectedBalance)}`,
+                                        `Ingresos est.: +${self.formatCurrency(pt.projectedIncome)}`,
+                                        `Gastos est.: -${self.formatCurrency(pt.projectedExpenses)}`,
+                                        `Flujo neto: ${pt.netFlow >= 0 ? '+' : ''}${self.formatCurrency(pt.netFlow)}`
+                                    ];
                                 }
                             }
                         }
@@ -11625,7 +12293,7 @@ class FinanzasApp {
             if (personalSumHeaderEl) {
                 personalSumHeaderEl.textContent = (declaration.totalDeductions || 0) > 0
                     ? `(${this.formatCurrency(declaration.totalDeductions)})`
-                    : '(pulsa para expandir)';
+                    : '';
             }
 
             document.querySelectorAll('#rentaPersonalDetails [data-ded-block]').forEach((el) => {

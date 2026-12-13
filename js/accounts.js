@@ -11,8 +11,6 @@ class AccountsManager {
     getDefaultProjectionConfig() {
         return {
             monthsToProject: 12,
-            includeInflation: true,
-            inflationRate: 0.03,
             includeSeasonality: true,
             seasonalFactors: {
                 1: 1.2,
@@ -36,14 +34,6 @@ class AccountsManager {
         const monthsNum = parseInt(prefs.months ?? prefs.monthsToProject, 10);
         const monthsToProject = [6, 12, 24].includes(monthsNum) ? monthsNum : def.monthsToProject;
 
-        let inflationRate = def.inflationRate;
-        if (prefs.inflationRatePct != null && Number.isFinite(parseFloat(prefs.inflationRatePct))) {
-            inflationRate = Math.max(0, Math.min(50, parseFloat(prefs.inflationRatePct))) / 100;
-        } else if (prefs.inflationRate != null && Number.isFinite(parseFloat(prefs.inflationRate))) {
-            const raw = parseFloat(prefs.inflationRate);
-            inflationRate = Math.max(0, Math.min(0.5, raw > 0.5 ? raw / 100 : raw));
-        }
-
         const seasonalFactors = { ...def.seasonalFactors };
         if (prefs.seasonalFactors && typeof prefs.seasonalFactors === 'object') {
             for (let m = 1; m <= 12; m++) {
@@ -56,8 +46,6 @@ class AccountsManager {
 
         this.projectionConfig = {
             monthsToProject,
-            includeInflation: prefs.includeInflation !== undefined ? !!prefs.includeInflation : def.includeInflation,
-            inflationRate,
             includeSeasonality: prefs.includeSeasonality !== undefined ? !!prefs.includeSeasonality : def.includeSeasonality,
             seasonalFactors
         };
@@ -295,6 +283,7 @@ class AccountsManager {
             let currentBalance = 0;
             const allTx = [];
 
+            const includedIds = new Set(accounts.map((acc) => String(acc.id)));
             for (const account of accounts) {
                 const bal = currentBalances[account.id]?.currentBalance
                     ?? currentBalances[String(account.id)]?.currentBalance
@@ -304,6 +293,12 @@ class AccountsManager {
 
                 const txs = await this.getAccountTransactions(db, account.id);
                 for (const t of txs) {
+                    if (t.isClosingAdjustment) continue;
+                    if (t.isTransfer) {
+                        const fromIncluded = t.fromAccountId != null && includedIds.has(String(t.fromAccountId));
+                        const toIncluded = t.toAccountId != null && includedIds.has(String(t.toAccountId));
+                        if (fromIncluded && toIncluded) continue;
+                    }
                     const amount = parseFloat(t.amount) || 0;
                     allTx.push({
                         ...t,
@@ -331,6 +326,125 @@ class AccountsManager {
         }
     }
 
+    _analyzeProjectionHistory(transactions = [], todayStr = null) {
+        const today = todayStr || this.toLocalDateStr(new Date());
+        const cleanTx = (transactions || []).filter((t) => t && !t.isClosingAdjustment && (parseFloat(t.amount) || 0) > 0);
+        const pastTx = cleanTx.filter((t) => {
+            const d = (t.date || '').toString().split('T')[0];
+            return d && d <= today;
+        });
+        const futureTx = cleanTx.filter((t) => {
+            const d = (t.date || '').toString().split('T')[0];
+            return d && d > today;
+        });
+
+        // Agrupar histórico por mes YYYY-MM (últimos 12 meses con actividad)
+        const monthBuckets = new Map();
+        const latestPayrollByMonth = new Set();
+        const latestRentalByMonth = new Set();
+
+        pastTx.forEach((t) => {
+            const parts = this._getLocalDateParts(t.date);
+            const ym = `${parts.year}-${String(parts.month).padStart(2, '0')}`;
+            if (!monthBuckets.has(ym)) {
+                monthBuckets.set(ym, {
+                    ym,
+                    year: parts.year,
+                    month: parts.month,
+                    recIncome: 0,
+                    varIncome: 0,
+                    recExpense: 0,
+                    varExpense: 0,
+                    count: 0
+                });
+            }
+            const b = monthBuckets.get(ym);
+            const amt = parseFloat(t.amount) || 0;
+            b.count += 1;
+            if (t.type === 'income') {
+                if (t.recurring) b.recIncome += amt;
+                else b.varIncome += amt;
+                if (t.category === 'ingreso_nomina' || t.category === 'nomina') {
+                    latestPayrollByMonth.add(ym);
+                }
+                if (t.category === 'ingreso_alquiler' || t.category === 'alquiler') {
+                    latestRentalByMonth.add(ym);
+                }
+            } else if (t.type === 'expense') {
+                if (t.recurring) b.recExpense += amt;
+                else b.varExpense += amt;
+            }
+        });
+
+        const sortedBuckets = [...monthBuckets.values()]
+            .sort((a, b) => a.ym.localeCompare(b.ym))
+            .slice(-12);
+
+        const bucketCount = sortedBuckets.length;
+        const avgVarIncome = bucketCount > 0
+            ? sortedBuckets.reduce((s, b) => s + b.varIncome, 0) / bucketCount
+            : 0;
+        const avgVarExpense = bucketCount > 0
+            ? sortedBuckets.reduce((s, b) => s + b.varExpense, 0) / bucketCount
+            : 0;
+        const avgRecIncome = bucketCount > 0
+            ? sortedBuckets.reduce((s, b) => s + b.recIncome, 0) / bucketCount
+            : 0;
+        const avgRecExpense = bucketCount > 0
+            ? sortedBuckets.reduce((s, b) => s + b.recExpense, 0) / bucketCount
+            : 0;
+
+        // Indexar movimientos futuros ya planificados/recurrentes por YYYY-MM
+        const futureByYm = new Map();
+        futureTx.forEach((t) => {
+            const parts = this._getLocalDateParts(t.date);
+            const ym = `${parts.year}-${String(parts.month).padStart(2, '0')}`;
+            if (!futureByYm.has(ym)) {
+                futureByYm.set(ym, {
+                    recIncome: 0,
+                    oneTimeIncome: 0,
+                    recExpense: 0,
+                    oneTimeExpense: 0,
+                    hasPayrollTx: false,
+                    hasRentalTx: false,
+                    count: 0
+                });
+            }
+            const f = futureByYm.get(ym);
+            const amt = parseFloat(t.amount) || 0;
+            f.count += 1;
+            if (t.type === 'income') {
+                if (t.recurring) f.recIncome += amt;
+                else f.oneTimeIncome += amt;
+                if (t.category === 'ingreso_nomina' || t.category === 'nomina') f.hasPayrollTx = true;
+                if (t.category === 'ingreso_alquiler' || t.category === 'alquiler') f.hasRentalTx = true;
+            } else if (t.type === 'expense') {
+                if (t.recurring) f.recExpense += amt;
+                else f.oneTimeExpense += amt;
+            }
+        });
+
+        // Media mensual específica por mes del calendario si hay historial de ese mes
+        const byCalMonth = new Map();
+        sortedBuckets.forEach((b) => {
+            if (!byCalMonth.has(b.month)) byCalMonth.set(b.month, []);
+            byCalMonth.get(b.month).push(b);
+        });
+
+        return {
+            sortedBuckets,
+            bucketCount,
+            byCalMonth,
+            futureByYm,
+            avgVarIncome,
+            avgVarExpense,
+            avgRecIncome,
+            avgRecExpense,
+            hasHistoricalPayrollTx: latestPayrollByMonth.size > 0,
+            hasHistoricalRentalTx: latestRentalByMonth.size > 0
+        };
+    }
+
     async buildProjectionSeries({
         label,
         account = null,
@@ -343,30 +457,82 @@ class AccountsManager {
         const projections = [];
         let projectedBalance = currentBalance;
         const currentDate = new Date();
+        const todayStr = this.toLocalDateStr(currentDate);
+        const analysis = this._analyzeProjectionHistory(historicalTransactions, todayStr);
+
+        // Última nómina conocida por si los meses futuros aún no tienen nómina calculada
+        let fallbackPayrollNet = 0;
+        if (includePayrollAndRental && typeof db?.getAll === 'function') {
+            try {
+                const payrolls = await db.getAll('payrolls');
+                const validPayrolls = (payrolls || [])
+                    .filter((p) => p && (p.calculatedAt || p.results?.previsionNeto != null))
+                    .sort((a, b) => (b.year - a.year) || (b.month - a.month));
+                if (validPayrolls.length > 0) {
+                    const legacy = (window.app?.payrollManager || new PayrollManager()).toLegacyShape(validPayrolls[0]);
+                    fallbackPayrollNet = Number(legacy?.neto?.final) || 0;
+                }
+            } catch {
+                fallbackPayrollNet = 0;
+            }
+        }
 
         for (let i = 1; i <= months; i++) {
             const projectionDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + i, 1);
             const month = projectionDate.getMonth() + 1;
             const year = projectionDate.getFullYear();
+            const ym = `${year}-${String(month).padStart(2, '0')}`;
 
-            const expectedIncome = await this.calculateExpectedMonthlyIncome(
-                db, null, month, year, historicalTransactions, { includePayrollAndRental }
-            );
-            const expectedExpenses = await this.calculateExpectedMonthlyExpenses(
-                db, null, month, year, historicalTransactions
-            );
+            const future = analysis.futureByYm.get(ym);
+            const calBuckets = analysis.byCalMonth.get(month) || [];
 
+            // Ingresos estimados: recurrentes planificados + variable histórica + (nómina/alquiler si no está ya en movimientos)
+            const recurringIncome = future && future.recIncome > 0
+                ? future.recIncome
+                : analysis.avgRecIncome;
+            const variableIncome = (calBuckets.length > 0
+                ? calBuckets.reduce((s, b) => s + b.varIncome, 0) / calBuckets.length
+                : analysis.avgVarIncome) + (future?.oneTimeIncome || 0);
+
+            let extraPayrollAndRental = 0;
+            if (includePayrollAndRental) {
+                const payrollInTx = (future?.hasPayrollTx) || analysis.hasHistoricalPayrollTx;
+                if (!payrollInTx) {
+                    const payroll = await db.getPayrollByMonth?.(month, year);
+                    if (payroll) {
+                        const legacy = (window.app?.payrollManager || new PayrollManager()).toLegacyShape(payroll);
+                        extraPayrollAndRental += Number(legacy?.neto?.final) || 0;
+                    } else if (fallbackPayrollNet > 0) {
+                        extraPayrollAndRental += fallbackPayrollNet;
+                    }
+                }
+
+                const rentalInTx = (future?.hasRentalTx) || analysis.hasHistoricalRentalTx;
+                if (!rentalInTx) {
+                    const rental = await db.getRentalByMonth?.(month, year);
+                    if (rental && rental.netIncome?.netRental) {
+                        extraPayrollAndRental += Number(rental.netIncome.netRental) || 0;
+                    }
+                }
+            }
+
+            const expectedIncome = recurringIncome + variableIncome + extraPayrollAndRental;
+
+            // Gastos estimados: recurrentes (exactos futuros o media recurrente) + gastos variables con estacionalidad opcional
+            const recurringExpenses = future && future.recExpense > 0
+                ? future.recExpense
+                : analysis.avgRecExpense;
+            const baseVarExpenses = calBuckets.length > 0
+                ? calBuckets.reduce((s, b) => s + b.varExpense, 0) / calBuckets.length
+                : analysis.avgVarExpense;
             const seasonalFactor = this.projectionConfig.includeSeasonality
                 ? (this.projectionConfig.seasonalFactors[month] || 1.0)
                 : 1.0;
-            const adjustedExpenses = expectedExpenses * seasonalFactor;
+
+            const adjustedVariableExpenses = baseVarExpenses * seasonalFactor;
+            const adjustedExpenses = recurringExpenses + adjustedVariableExpenses + (future?.oneTimeExpense || 0);
 
             projectedBalance = projectedBalance + expectedIncome - adjustedExpenses;
-
-            if (this.projectionConfig.includeInflation && i > 0) {
-                const monthlyInflation = Math.pow(1 + this.projectionConfig.inflationRate, 1 / 12) - 1;
-                projectedBalance = projectedBalance * (1 - monthlyInflation * 0.1);
-            }
 
             projections.push({
                 month,
@@ -385,96 +551,55 @@ class AccountsManager {
             account,
             accounts,
             currentBalance,
+            monthsObserved: analysis.bucketCount,
             projections,
-            summary: this.calculateProjectionSummary(projections)
+            summary: this.calculateProjectionSummary(projections, currentBalance)
         };
     }
 
-    // Calcular ingresos mensuales esperados
+    // Calcular ingresos mensuales esperados (compatibilidad con llamadas externas)
     async calculateExpectedMonthlyIncome(db, accountId, month, year, historicalTransactions, { includePayrollAndRental = true } = {}) {
-        // Filtrar ingresos históricos del mismo mes
-        const monthlyIncomes = historicalTransactions.filter(t => 
-            t.type === 'income' && 
-            this._getLocalMonth1Based(t.date) === month
-        );
+        const analysis = this._analyzeProjectionHistory(historicalTransactions);
+        const ym = `${year}-${String(month).padStart(2, '0')}`;
+        const future = analysis.futureByYm.get(ym);
+        const calBuckets = analysis.byCalMonth.get(month) || [];
+        const recIncome = future && future.recIncome > 0 ? future.recIncome : analysis.avgRecIncome;
+        const varIncome = (calBuckets.length > 0
+            ? calBuckets.reduce((s, b) => s + b.varIncome, 0) / calBuckets.length
+            : analysis.avgVarIncome) + (future?.oneTimeIncome || 0);
 
-        let averageIncome = 0;
-        if (monthlyIncomes.length > 0) {
-            const recurringIncomes = monthlyIncomes.filter(t => t.recurring);
-            const oneTimeIncomes = monthlyIncomes.filter(t => !t.recurring);
+        let averageIncome = recIncome + varIncome;
 
-            // Una aportación por serie recurrente (no promediar instancias duplicadas)
-            let expectedRecurring = 0;
-            if (recurringIncomes.length > 0) {
-                const bySeries = new Map();
-                recurringIncomes.forEach(t => {
-                    const key = t.recurrenceId || `id_${t.id}`;
-                    if (!bySeries.has(key)) bySeries.set(key, parseFloat(t.amount) || 0);
-                });
-                expectedRecurring = [...bySeries.values()].reduce((sum, v) => sum + v, 0);
-            }
-
-            let expectedOneTime = 0;
-            if (oneTimeIncomes.length > 0) {
-                const totalOneTime = oneTimeIncomes.reduce((sum, t) => sum + parseFloat(t.amount), 0);
-                expectedOneTime = totalOneTime / oneTimeIncomes.length * 0.5;
-            }
-
-            averageIncome = expectedRecurring + expectedOneTime;
-        }
-
-        // Añadir nómina prevista y alquiler si están disponibles
         if (includePayrollAndRental) {
-            const payroll = await db.getPayrollByMonth(month, year);
-            if (payroll) {
-                const legacy = (window.app?.payrollManager || new PayrollManager()).toLegacyShape(payroll);
-                averageIncome += Number(legacy?.neto?.final) || 0;
+            if (!future?.hasPayrollTx && !analysis.hasHistoricalPayrollTx) {
+                const payroll = await db.getPayrollByMonth(month, year);
+                if (payroll) {
+                    const legacy = (window.app?.payrollManager || new PayrollManager()).toLegacyShape(payroll);
+                    averageIncome += Number(legacy?.neto?.final) || 0;
+                }
             }
-
-            const rental = await db.getRentalByMonth(month, year);
-            if (rental && rental.netIncome?.netRental) {
-                averageIncome += rental.netIncome.netRental;
+            if (!future?.hasRentalTx && !analysis.hasHistoricalRentalTx) {
+                const rental = await db.getRentalByMonth(month, year);
+                if (rental && rental.netIncome?.netRental) {
+                    averageIncome += rental.netIncome.netRental;
+                }
             }
         }
 
         return averageIncome;
     }
 
-    // Calcular gastos mensuales esperados
+    // Calcular gastos mensuales esperados (compatibilidad con llamadas externas)
     async calculateExpectedMonthlyExpenses(db, accountId, month, year, historicalTransactions) {
-        // Filtrar gastos históricos del mismo mes
-        const monthlyExpenses = historicalTransactions.filter(t => 
-            t.type === 'expense' && 
-            this._getLocalMonth1Based(t.date) === month
-        );
-
-        if (monthlyExpenses.length === 0) {
-            return 0;
-        }
-
-        // Separar gastos recurrentes y puntuales
-        const recurringExpenses = monthlyExpenses.filter(t => t.recurring);
-        const oneTimeExpenses = monthlyExpenses.filter(t => !t.recurring);
-
-        // Una aportación por serie recurrente
-        let expectedRecurring = 0;
-        if (recurringExpenses.length > 0) {
-            const bySeries = new Map();
-            recurringExpenses.forEach(t => {
-                const key = t.recurrenceId || `id_${t.id}`;
-                if (!bySeries.has(key)) bySeries.set(key, parseFloat(t.amount) || 0);
-            });
-            expectedRecurring = [...bySeries.values()].reduce((sum, v) => sum + v, 0);
-        }
-
-        // Calcular promedio de gastos puntuales (menos fiables)
-        let expectedOneTime = 0;
-        if (oneTimeExpenses.length > 0) {
-            const totalOneTime = oneTimeExpenses.reduce((sum, t) => sum + parseFloat(t.amount), 0);
-            expectedOneTime = totalOneTime / oneTimeExpenses.length * 0.5; // Reducir peso a puntuales
-        }
-
-        return expectedRecurring + expectedOneTime;
+        const analysis = this._analyzeProjectionHistory(historicalTransactions);
+        const ym = `${year}-${String(month).padStart(2, '0')}`;
+        const future = analysis.futureByYm.get(ym);
+        const calBuckets = analysis.byCalMonth.get(month) || [];
+        const recExpense = future && future.recExpense > 0 ? future.recExpense : analysis.avgRecExpense;
+        const varExpense = (calBuckets.length > 0
+            ? calBuckets.reduce((s, b) => s + b.varExpense, 0) / calBuckets.length
+            : analysis.avgVarExpense) + (future?.oneTimeExpense || 0);
+        return recExpense + varExpense;
     }
 
     _getLocalDateParts(dateValue) {
@@ -501,39 +626,57 @@ class AccountsManager {
 
     // Calcular confianza de la proyección
     calculateProjectionConfidence(historicalTransactions, month) {
-        const monthlyTransactions = historicalTransactions.filter(t => 
-            this._getLocalMonth1Based(t.date) === month
+        const monthlyTransactions = (historicalTransactions || []).filter(t =>
+            t && !t.isClosingAdjustment && this._getLocalMonth1Based(t.date) === month
         );
 
         if (monthlyTransactions.length === 0) {
-            return 0.3; // Baja confianza sin datos históricos
+            return 0.3;
         }
-
         if (monthlyTransactions.length < 3) {
-            return 0.5; // Confianza media con pocos datos
+            return 0.5;
         }
-
         if (monthlyTransactions.length >= 6) {
-            return 0.8; // Alta confianza con muchos datos
+            return 0.8;
         }
-
-        return 0.7; // Confianza buena
+        return 0.7;
     }
 
     // Calcular resumen de proyecciones
-    calculateProjectionSummary(projections) {
+    calculateProjectionSummary(projections, startBalance = null) {
+        if (!projections?.length) {
+            return {
+                finalBalance: startBalance ?? 0,
+                averageBalance: startBalance ?? 0,
+                minBalance: startBalance ?? 0,
+                maxBalance: startBalance ?? 0,
+                totalExpectedIncome: 0,
+                totalExpectedExpenses: 0,
+                avgMonthlyIncome: 0,
+                avgMonthlyExpenses: 0,
+                avgMonthlyNet: 0,
+                netChange: 0,
+                averageConfidence: 0
+            };
+        }
         const balances = projections.map(p => p.projectedBalance);
         const incomes = projections.map(p => p.expectedIncome);
         const expenses = projections.map(p => p.expectedExpenses);
+        const totalExpectedIncome = incomes.reduce((sum, i) => sum + i, 0);
+        const totalExpectedExpenses = expenses.reduce((sum, e) => sum + e, 0);
+        const base = startBalance != null ? startBalance : balances[0];
 
         return {
             finalBalance: balances[balances.length - 1],
             averageBalance: balances.reduce((sum, b) => sum + b, 0) / balances.length,
             minBalance: Math.min(...balances),
             maxBalance: Math.max(...balances),
-            totalExpectedIncome: incomes.reduce((sum, i) => sum + i, 0),
-            totalExpectedExpenses: expenses.reduce((sum, e) => sum + e, 0),
-            netChange: balances[balances.length - 1] - balances[0],
+            totalExpectedIncome,
+            totalExpectedExpenses,
+            avgMonthlyIncome: totalExpectedIncome / projections.length,
+            avgMonthlyExpenses: totalExpectedExpenses / projections.length,
+            avgMonthlyNet: (totalExpectedIncome - totalExpectedExpenses) / projections.length,
+            netChange: balances[balances.length - 1] - base,
             averageConfidence: projections.reduce((sum, p) => sum + p.confidence, 0) / projections.length
         };
     }

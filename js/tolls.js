@@ -3,14 +3,37 @@ class TollsManager {
     constructor() {
         this.SETTING_TARIFFS = 'tollTariffs';
         this.SETTING_FAVORITES = 'tollFavorites';
+        this.SETTING_CUSTOM_ROUTES = 'tollCustomRoutes';
         /** @type {{ years: Record<string, { stations: string[], prices: Record<string, number>, source?: string, importedAt?: string }> }} */
         this.tariffs = { years: {} };
         /** @type {{ from: string, to: string }[]} */
         this.favorites = [];
+        /** @type {{ id: string, from: string, to: string, price: number|null, updatedAt?: string }[]} */
+        this.customRoutes = [];
     }
 
     routeKey(from, to) {
         return `${from}|${to}`;
+    }
+
+    _normalizeStationText(val) {
+        return String(val || '').trim();
+    }
+
+    _normalizeCustomRoute(item) {
+        if (!item || typeof item !== 'object') return null;
+        const from = this._normalizeStationText(item.from);
+        const to = this._normalizeStationText(item.to);
+        if (!from || !to) return null;
+        const rawPrice = item.price !== '' && item.price != null ? parseFloat(item.price) : null;
+        const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? Math.round(rawPrice * 100) / 100 : null;
+        return {
+            id: item.id ? String(item.id) : `tr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            from,
+            to,
+            price,
+            updatedAt: item.updatedAt || new Date().toISOString()
+        };
     }
 
     async load(db) {
@@ -35,6 +58,12 @@ class TollsManager {
         const favsRow = await db.getSetting(this.SETTING_FAVORITES);
         const favs = favsRow?.value;
         this.favorites = Array.isArray(favs) ? favs : [];
+
+        const customRow = await db.getSetting(this.SETTING_CUSTOM_ROUTES);
+        const customRaw = customRow?.value;
+        this.customRoutes = Array.isArray(customRaw)
+            ? customRaw.map((r) => this._normalizeCustomRoute(r)).filter(Boolean)
+            : [];
     }
 
     async saveTariffs(db) {
@@ -43,6 +72,81 @@ class TollsManager {
 
     async saveFavorites(db) {
         await db.setSetting(this.SETTING_FAVORITES, this.favorites);
+    }
+
+    async saveCustomRoutes(db) {
+        await db.setSetting(this.SETTING_CUSTOM_ROUTES, this.customRoutes);
+    }
+
+    getCustomRoutes() {
+        return [...this.customRoutes];
+    }
+
+    findCustomRouteById(id) {
+        if (!id) return null;
+        return this.customRoutes.find((r) => String(r.id) === String(id)) || null;
+    }
+
+    findCustomRoute(from, to) {
+        const f = this._normalizeStationText(from).toLowerCase();
+        const t = this._normalizeStationText(to).toLowerCase();
+        if (!f || !t) return null;
+        return this.customRoutes.find((r) => r.from.toLowerCase() === f && r.to.toLowerCase() === t) || null;
+    }
+
+    async upsertCustomRoute(db, { id = null, from, to, price = null } = {}) {
+        const cleanFrom = this._normalizeStationText(from);
+        const cleanTo = this._normalizeStationText(to);
+        if (!cleanFrom || !cleanTo) {
+            throw new Error('Indica origen y destino');
+        }
+        const numPrice = price !== '' && price != null ? parseFloat(price) : null;
+        const cleanPrice = Number.isFinite(numPrice) && numPrice >= 0 ? Math.round(numPrice * 100) / 100 : null;
+        const now = new Date().toISOString();
+
+        let existing = id ? this.findCustomRouteById(id) : null;
+        if (!existing) existing = this.findCustomRoute(cleanFrom, cleanTo);
+
+        if (existing) {
+            existing.from = cleanFrom;
+            existing.to = cleanTo;
+            existing.price = cleanPrice;
+            existing.updatedAt = now;
+            await this.saveCustomRoutes(db);
+            return { route: { ...existing }, action: 'updated' };
+        }
+
+        const created = this._normalizeCustomRoute({
+            id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            from: cleanFrom,
+            to: cleanTo,
+            price: cleanPrice,
+            updatedAt: now
+        });
+        this.customRoutes.push(created);
+        await this.saveCustomRoutes(db);
+        return { route: { ...created }, action: 'created' };
+    }
+
+    async updateCustomRoutePrice(db, id, price) {
+        const target = this.findCustomRouteById(id);
+        if (!target) return null;
+        const numPrice = price !== '' && price != null ? parseFloat(price) : null;
+        const cleanPrice = Number.isFinite(numPrice) && numPrice >= 0 ? Math.round(numPrice * 100) / 100 : null;
+        target.price = cleanPrice;
+        target.updatedAt = new Date().toISOString();
+        await this.saveCustomRoutes(db);
+        return { ...target };
+    }
+
+    async deleteCustomRoute(db, id) {
+        const before = this.customRoutes.length;
+        this.customRoutes = this.customRoutes.filter((r) => String(r.id) !== String(id));
+        if (this.customRoutes.length !== before) {
+            await this.saveCustomRoutes(db);
+            return true;
+        }
+        return false;
     }
 
     getYearData(year) {
