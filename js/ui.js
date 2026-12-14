@@ -70,7 +70,7 @@ class UIManager {
         } = options;
 
         const modal = document.createElement('div');
-        modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-4';
+        modal.className = 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4';
         modal.id = 'dynamicModal';
 
         if (backdrop) {
@@ -91,15 +91,15 @@ class UIManager {
 
         modal.innerHTML += `
             <div class="relative bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl ${sizeClasses[size]} w-full z-10 fade-in max-h-[90dvh] flex flex-col overflow-hidden">
-                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
-                    <h3 class="text-base font-semibold tracking-tight">${title}</h3>
+                <div class="flex items-center justify-between gap-2 px-4 sm-px-5 py-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                    <h3 class="text-base font-semibold tracking-tight min-w-0 wrap-anywhere">${title}</h3>
                     ${closable ? `
-                        <button onclick="this.closest('.fixed').remove()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <button onclick="this.closest('.fixed').remove()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
                             <i data-lucide="x" class="w-4 h-4"></i>
                         </button>
                     ` : ''}
                 </div>
-                <div class="p-5 overflow-y-auto">
+                <div class="p-4 sm:p-5 overflow-y-auto">
                     ${content}
                 </div>
             </div>
@@ -128,14 +128,14 @@ class UIManager {
             content: `
                 <div class="text-center">
                     <i data-lucide="alert-triangle" class="w-11 h-11 text-amber-500 mx-auto mb-3"></i>
-                    <p class="text-sm text-slate-600 dark:text-slate-300 mb-6">${message}</p>
-                    <div class="flex gap-3 justify-center">
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mb-6 wrap-anywhere">${message}</p>
+                    <div class="flex flex-wrap gap-2.5 sm:gap-3 justify-center">
                         <button onclick="this.closest('.fixed').remove(); (${onCancel.toString()})()" 
-                                class="flex-1 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-sm font-medium">
+                                class="flex-1 min-w-0 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-sm font-medium">
                             ${cancelText}
                         </button>
                         <button onclick="this.closest('.fixed').remove(); (${onConfirm.toString()})()" 
-                                class="flex-1 px-4 py-2.5 text-white rounded-xl transition-colors text-sm font-medium ${confirmClass}">
+                                class="flex-1 min-w-0 px-4 py-2.5 text-white rounded-xl transition-colors text-sm font-medium ${confirmClass}">
                             ${confirmText}
                         </button>
                     </div>

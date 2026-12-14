@@ -501,8 +501,8 @@ class FinanzasApp {
             document.querySelectorAll('#recentTxTypeFilter .recent-filter-btn').forEach(b => {
                 const active = b.dataset.txFilter === filter;
                 b.className = active
-                    ? 'recent-filter-btn px-2.5 py-1 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
-                    : 'recent-filter-btn px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
+                    ? 'recent-filter-btn flex-1 sm-flex-none min-w-0 truncate px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-lg transition-all text-center bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
+                    : 'recent-filter-btn flex-1 sm-flex-none min-w-0 truncate px-2 sm:px-2.5 py-1 text-xs font-medium rounded-lg transition-all text-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
             });
             this.loadRecentTransactions();
         });
@@ -1038,7 +1038,7 @@ class FinanzasApp {
                     <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${this.escapeHtml(step.desc)}</p>
                 </div>
                 <div>
-                    <button type="button" data-guide-action="${step.onClickKey}" class="w-full sm:w-auto px-3 py-1.5 text-xs font-medium rounded-lg border ${step.done ? 'border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'} transition-colors whitespace-nowrap">
+                    <button type="button" data-guide-action="${step.onClickKey}" class="w-full sm:w-auto px-3 py-1.5 text-xs font-medium rounded-lg border ${step.done ? 'border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'} transition-colors mobile-wrap sm-nowrap">
                         ${this.escapeHtml(step.actionLabel)}
                     </button>
                 </div>
@@ -1218,12 +1218,14 @@ class FinanzasApp {
         }
         nav.classList.remove('hidden');
         nav.innerHTML = `
-            <button type="button" class="stats-drill-back inline-flex items-center gap-1.5 text-sm text-primary dark:text-blue-400 hover:underline">
-                <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                Todas las categorías
-            </button>
-            <span class="text-sm text-gray-500 dark:text-gray-400 mx-1">/</span>
-            <span class="text-sm font-medium dark:text-gray-200">${this.escapeHtml(drillGroup.name)}</span>`;
+            <div class="flex flex-wrap items-center gap-1 min-w-0">
+                <button type="button" class="stats-drill-back inline-flex items-center gap-1.5 text-sm text-primary dark:text-blue-400 hover:underline shrink-0">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    Todas las categorías
+                </button>
+                <span class="text-sm text-gray-500 dark:text-gray-400 mx-1">/</span>
+                <span class="text-sm font-medium dark:text-gray-200 wrap-anywhere">${this.escapeHtml(drillGroup.name)}</span>
+            </div>`;
         nav.querySelector('.stats-drill-back')?.addEventListener('click', () => this.setStatsDrillGroup(null));
     }
 
@@ -1246,8 +1248,8 @@ class FinanzasApp {
                     <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div class="h-1.5 rounded-full" style="width:${bp.barWidth}%;background:${bp.barColor}"></div>
                     </div>
-                    <div class="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums ${bp.textClass}">
-                        <span class="inline-flex items-center gap-1 min-w-0 truncate font-sans">
+                    <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono tabular-nums ${bp.textClass}">
+                        <span class="inline-flex items-center gap-1 min-w-0 font-sans wrap-anywhere">
                             ${bp.icon ? `<i data-lucide="${bp.icon}" class="w-3 h-3 shrink-0"></i>` : ''}
                             <span>${bp.statusText}</span>
                         </span>
@@ -1259,8 +1261,8 @@ class FinanzasApp {
                 ? 'w-full flex flex-col text-sm py-2.5 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg px-2 -mx-2 cursor-pointer text-left transition-colors'
                 : 'flex flex-col text-sm py-2.5 border-b border-slate-100 dark:border-slate-800';
             const inner = `
-                <div class="w-full flex justify-between items-center gap-2">
-                    <span class="flex items-center gap-2 min-w-0">
+                <div class="w-full flex justify-between items-center gap-2 min-w-0">
+                    <span class="flex items-center gap-2 min-w-0 flex-1">
                         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${g.color}"></span>
                         <span class="truncate text-slate-800 dark:text-slate-200">${this.escapeHtml(g.name)}</span>
                     </span>
@@ -1383,7 +1385,7 @@ class FinanzasApp {
         set('statsBalance', balance);
         const balEl = document.getElementById('statsBalance');
         if (balEl) {
-            balEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+            balEl.className = `text-base sm:text-xl font-mono tabular-nums font-bold mt-1 truncate ${
                 balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'
             }`;
         }
@@ -1395,7 +1397,7 @@ class FinanzasApp {
         const savingsEl = document.getElementById('statsSavingsRate');
         if (savingsEl) {
             savingsEl.textContent = savingsRate != null ? `${savingsRate.toFixed(1).replace('.', ',')}%` : '—';
-            savingsEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+            savingsEl.className = `text-base sm:text-xl font-mono tabular-nums font-bold mt-1 truncate ${
                 savingsRate == null
                     ? 'text-slate-500 dark:text-slate-400'
                     : (savingsRate >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')
@@ -1488,14 +1490,14 @@ class FinanzasApp {
                         : `${overCount} de ${budgetCount} presupuestos superados`;
                     return `
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                            <div class="flex items-center justify-between text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
                                 <span class="font-medium text-slate-700 dark:text-slate-300">Control de presupuestos</span>
-                                <span class="font-mono tabular-nums ${overGlobal ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-600 dark:text-slate-300'}">${this.formatCurrency(totalBudgetSpent)} / ${this.formatCurrency(totalBudget)}</span>
+                                <span class="font-mono tabular-nums shrink-0 ${overGlobal ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-600 dark:text-slate-300'}">${this.formatCurrency(totalBudgetSpent)} / ${this.formatCurrency(totalBudget)}</span>
                             </div>
                             <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                 <div class="h-2 rounded-full ${overGlobal ? 'bg-red-500' : 'bg-emerald-500'}" style="width:${pctUsed.toFixed(1)}%"></div>
                             </div>
-                            <p class="text-[11px] ${overCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">${statusTxt}</p>
+                            <p class="text-[11px] wrap-anywhere ${overCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">${statusTxt}</p>
                         </div>`;
                 })()
                 : '<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">Configura presupuestos mensuales en Categorías para ver su seguimiento aquí.</p>';
@@ -1641,7 +1643,7 @@ class FinanzasApp {
         set('statsBalance', balance);
         const balEl = document.getElementById('statsBalance');
         if (balEl) {
-            balEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+            balEl.className = `text-base sm:text-xl font-mono tabular-nums font-bold mt-1 truncate ${
                 balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'
             }`;
         }
@@ -1652,7 +1654,7 @@ class FinanzasApp {
         const savingsEl = document.getElementById('statsSavingsRate');
         if (savingsEl) {
             savingsEl.textContent = savingsRate != null ? `${savingsRate.toFixed(1).replace('.', ',')}%` : '—';
-            savingsEl.className = `text-xl font-mono tabular-nums font-bold mt-1 ${
+            savingsEl.className = `text-base sm:text-xl font-mono tabular-nums font-bold mt-1 truncate ${
                 savingsRate == null
                     ? 'text-slate-500 dark:text-slate-400'
                     : (savingsRate >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')
@@ -1675,14 +1677,14 @@ class FinanzasApp {
                 }
             }
             const card = (title, value, sub, tone = 'text-slate-900 dark:text-slate-100') => `
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${title}</p>
-                    <p class="text-sm sm:text-base font-mono tabular-nums font-semibold mt-0.5 ${tone}">${value}</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${sub}</p>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 min-w-0">
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${title}</p>
+                    <p class="text-sm sm:text-base font-mono tabular-nums font-semibold mt-0.5 wrap-anywhere ${tone}">${value}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 wrap-anywhere">${sub}</p>
                 </div>`;
             highlightsEl.innerHTML = [
-                card('Mejor mes ahorro', bestIdx >= 0 ? `${monthNames[bestIdx]} · ${this.formatCurrency(bestBal)}` : '—', bestIdx >= 0 ? 'Balance más favorable' : 'Sin actividad', bestBal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'),
-                card('Mes mayor gasto', maxExpIdx >= 0 ? `${monthNames[maxExpIdx]} · ${this.formatCurrency(maxExp)}` : '—', maxExpIdx >= 0 ? 'Pico de gasto mensual' : 'Sin gastos', 'text-red-600 dark:text-red-400'),
+                card('Mejor mes ahorro', bestIdx >= 0 ? this.formatCurrency(bestBal) : '—', bestIdx >= 0 ? `${monthNames[bestIdx]} · balance más favorable` : 'Sin actividad', bestBal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'),
+                card('Mes mayor gasto', maxExpIdx >= 0 ? this.formatCurrency(maxExp) : '—', maxExpIdx >= 0 ? `${monthNames[maxExpIdx]} · pico mensual` : 'Sin gastos', 'text-red-600 dark:text-red-400'),
                 card('Media ingresos/mes', this.formatCurrency(income / activeMonths), `En ${activeMonths} mes(es) activos`, 'text-slate-900 dark:text-slate-100'),
                 card('Media gastos/mes', this.formatCurrency(expenses / activeMonths), `En ${activeMonths} mes(es) activos`, 'text-slate-900 dark:text-slate-100')
             ].join('');
@@ -1916,7 +1918,7 @@ class FinanzasApp {
         box.innerHTML = favs.map((f) => {
             const price = this.tollsManager.getPrice(year, f.from, f.to);
             const priceLabel = price != null ? ` · ${price.toFixed(2)}€` : '';
-            return `<button type="button" class="peaje-fav-chip text-xs px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors" data-from="${this.escapeHtml(f.from)}" data-to="${this.escapeHtml(f.to)}">${this.escapeHtml(f.from)} → ${this.escapeHtml(f.to)}${priceLabel}</button>`;
+            return `<button type="button" class="peaje-fav-chip max-w-full min-w-0 inline-flex items-center text-xs px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors text-left" data-from="${this.escapeHtml(f.from)}" data-to="${this.escapeHtml(f.to)}"><span class="truncate">${this.escapeHtml(f.from)} → ${this.escapeHtml(f.to)}${priceLabel}</span></button>`;
         }).join('');
         box.querySelectorAll('.peaje-fav-chip').forEach((chip) => {
             chip.addEventListener('click', () => {
@@ -2024,9 +2026,9 @@ class FinanzasApp {
                 ? 'border-amber-600 bg-amber-100 dark:bg-amber-900/50 text-amber-950 dark:text-amber-50'
                 : 'border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-100 hover:bg-amber-50 dark:hover:bg-amber-950/30';
             return `
-                <div class="inline-flex items-center rounded-lg border ${cls} text-xs overflow-hidden">
-                    <button type="button" class="peaje-custom-route-btn px-2.5 py-1 font-medium whitespace-nowrap" data-route-id="${this.escapeHtml(r.id)}">${this.escapeHtml(r.from)} → ${this.escapeHtml(r.to)}${priceText}</button>
-                    <button type="button" class="peaje-custom-del-btn px-1.5 py-1 text-amber-700/70 dark:text-amber-300/70 hover:text-red-600 dark:hover:text-red-400 border-l border-amber-200 dark:border-amber-800" data-route-id="${this.escapeHtml(r.id)}" title="Eliminar trayecto guardado" aria-label="Eliminar trayecto">&times;</button>
+                <div class="inline-flex items-stretch max-w-full rounded-lg border ${cls} text-xs overflow-hidden">
+                    <button type="button" class="peaje-custom-route-btn min-w-0 px-2.5 py-1 font-medium text-left wrap-anywhere" data-route-id="${this.escapeHtml(r.id)}">${this.escapeHtml(r.from)} → ${this.escapeHtml(r.to)}${priceText}</button>
+                    <button type="button" class="peaje-custom-del-btn px-2 py-1 text-amber-700/70 dark:text-amber-300/70 hover:text-red-600 dark:hover:text-red-400 border-l border-amber-200 dark:border-amber-800 shrink-0" data-route-id="${this.escapeHtml(r.id)}" title="Eliminar trayecto guardado" aria-label="Eliminar trayecto">&times;</button>
                 </div>`;
         }).join('');
 
@@ -2299,7 +2301,7 @@ class FinanzasApp {
             const scope = btn.dataset.mesScope;
             const active = scope === this.mesViewScope;
             btn.disabled = scope === 'toToday' && !canUseToday;
-            btn.className = 'mes-scope-btn px-3 py-1.5 text-xs sm:text-sm rounded-lg transition-all whitespace-nowrap ' + (
+            btn.className = 'mes-scope-btn flex-1 sm-flex-none min-w-0 truncate px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm rounded-lg transition-all ' + (
                 active
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
                     : btn.disabled
@@ -3001,7 +3003,7 @@ class FinanzasApp {
                     ${totalExentosMes !== 0 ? `<p class="text-xs text-emerald-700 dark:text-emerald-400">+ Abonos exentos (dietas/km/otros): <strong>${fmtVal(totalExentosMes)}</strong></p>` : ''}
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/80">
                         <p class="text-xs text-slate-500 dark:text-slate-400">Si editas una base sin fijar sus cuotas, sus deducciones asociadas se recalculan automáticamente.</p>
-                        <button type="button" id="nominasRecalcBreakdownBtn" class="px-3.5 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 whitespace-nowrap">
+                        <button type="button" id="nominasRecalcBreakdownBtn" class="px-3.5 py-2 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 mobile-wrap sm-nowrap text-center">
                             Recalcular con este desglose
                         </button>
                     </div>
@@ -5288,15 +5290,15 @@ class FinanzasApp {
                 : '';
 
             html += `
-                <div class="bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-3 min-w-0">
+                <div class="bg-slate-50/70 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0">
+                    <div class="flex items-start justify-between gap-2 min-w-0">
+                        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: ${category.color}1f">
                                 <i data-lucide="${category.icon}" class="w-5 h-5" style="color: ${category.color}"></i>
                             </div>
-                            <div class="min-w-0">
-                                <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">${this.escapeHtml(category.name)}</h4>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            <div class="min-w-0 flex-1">
+                                <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100 wrap-anywhere">${this.escapeHtml(category.name)}</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 wrap-anywhere mt-0.5">
                                     ${isCustom ? 'Personalizada' : 'Sistema'} · ${usageCount} ${usageCount === 1 ? 'mov.' : 'movs.'}${budgetLine ? `<span class="font-mono tabular-nums text-slate-700 dark:text-slate-300">${budgetLine}</span>` : ''}
                                 </p>
                             </div>
@@ -5312,14 +5314,14 @@ class FinanzasApp {
                     </div>
 
                     ${category.type === 'expense' ? `
-                        <div class="border-t border-slate-200/80 dark:border-slate-800 pt-3">
+                        <div class="border-t border-slate-200/80 dark:border-slate-800 pt-3 min-w-0">
                             <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-2">Partidas (${subs.length})</p>
                             ${subs.length ? `
                                 <div class="flex flex-wrap gap-1.5">
                                     ${subs.map(sub => {
                                         const sb = budgets[String(sub.id)];
                                         const sbText = sb ? ` <span class="font-mono tabular-nums text-slate-400 dark:text-slate-500">· ${this.formatCurrency(sb.amount)}/${sb.period === 'annual' ? 'a' : 'm'}</span>` : '';
-                                        return `<span class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-lg">${this.escapeHtml(sub.name)}${sbText}</span>`;
+                                        return `<span class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-lg max-w-full wrap-anywhere">${this.escapeHtml(sub.name)}${sbText}</span>`;
                                     }).join('')}
                                 </div>
                             ` : '<p class="text-xs text-slate-400 dark:text-slate-500 italic">Sin partidas definidas</p>'}
@@ -6538,14 +6540,14 @@ class FinanzasApp {
         }
 
         if (type === 'gasto') {
-            submitBtn.className = 'w-full bg-red-600 text-white py-3 px-4 rounded-xl hover:bg-red-700 transition-colors text-base font-semibold whitespace-nowrap';
+            submitBtn.className = 'w-full bg-red-600 text-white py-3 px-4 rounded-xl hover:bg-red-700 transition-colors text-base font-semibold mobile-wrap sm-nowrap';
             submitBtn.textContent = editing ? 'Guardar cambios' : 'Añadir Gasto';
             this.syncPeajePanelVisibility();
         } else if (type === 'ingreso') {
-            submitBtn.className = 'w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors text-base font-semibold whitespace-nowrap';
+            submitBtn.className = 'w-full bg-emerald-600 text-white py-3 px-4 rounded-xl hover:bg-emerald-700 transition-colors text-base font-semibold mobile-wrap sm-nowrap';
             submitBtn.textContent = editing ? 'Guardar cambios' : 'Añadir Ingreso';
         } else {
-            submitBtn.className = 'w-full bg-blue-600 text-white py-3 px-4 rounded-xl hover:bg-blue-700 transition-colors text-base font-semibold whitespace-nowrap';
+            submitBtn.className = 'w-full bg-blue-600 text-white py-3 px-4 rounded-xl hover:bg-blue-700 transition-colors text-base font-semibold mobile-wrap sm-nowrap';
             submitBtn.textContent = editing ? 'Guardar cambios' : 'Transferir';
             this.updateTransferHint();
         }
@@ -6645,7 +6647,7 @@ class FinanzasApp {
     updateTransferJointFundingUI() {
         document.querySelectorAll('.joint-funding-btn').forEach((btn) => {
             const active = btn.dataset.jointFunding === this.transferJointFunding;
-            btn.className = 'joint-funding-btn px-3 py-1.5 text-xs rounded-lg transition-all whitespace-nowrap ' + (
+            btn.className = 'joint-funding-btn flex-1 sm-flex-none min-w-0 truncate px-2.5 sm:px-3 py-1.5 text-xs rounded-lg transition-all ' + (
                 active
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
@@ -7545,7 +7547,7 @@ class FinanzasApp {
             const active = sub.id === selectedSub;
             return `
                 <button type="button" data-partida-id="${this.escapeHtml(sub.id)}"
-                    class="registro-partida-btn px-2.5 py-2 rounded-xl border text-left text-xs truncate transition-all ${
+                    class="registro-partida-btn w-full min-w-0 px-2.5 py-2 rounded-xl border text-left text-xs truncate transition-all ${
                         active
                             ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500 text-blue-700 dark:text-blue-300 font-semibold'
                             : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 font-medium'
@@ -9168,26 +9170,32 @@ class FinanzasApp {
                 const txId = String(transaction.id);
 
                 html += `
-                    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 rounded-xl transition-colors">
-                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${dotColor}"></span>
-                            <div class="min-w-0">
-                                <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">${label}${transaction.recurring ? ` <span class="text-xs font-normal text-blue-600 dark:text-blue-400">↻ ${recurLabel}</span>` : ''}${jointMark}${transferMark}</p>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${this.formatDate(transaction.date)}${parent && !isIncome && !isTransfer ? ' · ' + this.escapeHtml(parent.name) : ''}${noteText}</p>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-3 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 border border-slate-200/70 dark:border-slate-800 rounded-xl transition-colors">
+                        <div class="flex items-start sm:items-center justify-between gap-2 min-w-0 flex-1">
+                            <div class="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 sm-mt-0" style="background:${dotColor}"></span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-slate-900 dark:text-slate-100 wrap-anywhere">${label}${transaction.recurring ? ` <span class="text-xs font-normal text-blue-600 dark:text-blue-400">↻ ${recurLabel}</span>` : ''}${jointMark}${transferMark}</p>
+                                    <p class="hidden sm:block text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${this.formatDate(transaction.date)}${parent && !isIncome && !isTransfer ? ' · ' + this.escapeHtml(parent.name) : ''}${noteText}</p>
+                                </div>
                             </div>
+                            <p class="sm:hidden text-sm font-mono tabular-nums font-semibold shrink-0 ${amountClass}">${prefix}${this.formatCurrency(Math.abs(displayAmount))}</p>
                         </div>
-                        <div class="flex items-center gap-1 flex-shrink-0 ml-auto">
-                            <p class="text-sm font-mono tabular-nums font-semibold mr-1 ${amountClass}">${prefix}${this.formatCurrency(Math.abs(displayAmount))}</p>
-                            <button type="button" class="recent-dup-btn min-h-[44px] md:min-h-0 inline-flex items-center gap-1 px-2.5 md:px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 rounded-lg transition-colors" data-id="${this.escapeHtml(txId)}" title="Repetir este movimiento">
-                                <i data-lucide="repeat-2" class="w-3.5 h-3.5"></i>
-                                <span>Repetir</span>
-                            </button>
-                            <button type="button" class="recent-edit-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors" data-id="${this.escapeHtml(txId)}" title="Editar">
-                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" class="recent-del-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors" data-id="${this.escapeHtml(txId)}" title="Eliminar">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
+                        <div class="flex items-center justify-between sm:justify-end gap-2 pl-4 sm:pl-0 shrink-0">
+                            <p class="sm:hidden text-xs text-slate-500 dark:text-slate-400 wrap-anywhere min-w-0 flex-1">${this.formatDate(transaction.date)}${parent && !isIncome && !isTransfer ? ' · ' + this.escapeHtml(parent.name) : ''}${noteText}</p>
+                            <div class="flex items-center gap-1 shrink-0 ml-auto sm-ml-0">
+                                <p class="hidden sm:block text-sm font-mono tabular-nums font-semibold mr-1 ${amountClass}">${prefix}${this.formatCurrency(Math.abs(displayAmount))}</p>
+                                <button type="button" class="recent-dup-btn min-h-[44px] md:min-h-0 inline-flex items-center gap-1 px-2.5 md:px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 rounded-lg transition-colors" data-id="${this.escapeHtml(txId)}" title="Repetir este movimiento">
+                                    <i data-lucide="repeat-2" class="w-3.5 h-3.5"></i>
+                                    <span>Repetir</span>
+                                </button>
+                                <button type="button" class="recent-edit-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors" data-id="${this.escapeHtml(txId)}" title="Editar">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" class="recent-del-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors" data-id="${this.escapeHtml(txId)}" title="Eliminar">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -9490,12 +9498,12 @@ class FinanzasApp {
             if (!metaParts.length) metaParts.push(isArchived ? 'archivado' : 'sin movimientos');
 
             return `
-                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${isCurrent ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'}">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="font-mono tabular-nums text-sm font-semibold ${isArchived ? 'line-through text-slate-400' : 'text-slate-900 dark:text-slate-100'}">${y}</span>
-                        <span class="text-xs text-slate-500 dark:text-slate-400 truncate">${metaParts.join(' · ')}</span>
+                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 rounded-xl border ${isCurrent ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/30' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'}">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span class="font-mono tabular-nums text-sm font-semibold shrink-0 ${isArchived ? 'line-through text-slate-400' : 'text-slate-900 dark:text-slate-100'}">${y}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${metaParts.join(' · ')}</span>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0 ml-auto">
                         ${isCurrent
                             ? '<span class="text-xs font-semibold text-blue-600 dark:text-blue-400 px-2 py-1">Activo</span>'
                             : `<button type="button" data-fy-activate="${y}" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors">Abrir</button>`
@@ -9803,16 +9811,16 @@ class FinanzasApp {
                             <div class="flex items-start md:items-center gap-2.5 min-w-0 flex-1">
                                 <span class="w-2 h-2 rounded-full shrink-0 mt-1.5 md:mt-0" style="background:${dotColor}"></span>
                                 <div class="min-w-0 flex-1">
-                                    <p class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">${this.escapeHtml(label)}${isTransfer ? ' <span class="text-xs font-normal text-blue-600 dark:text-blue-400">· transfer.</span>' : ''}${jointHint}</p>
-                                    <p class="hidden md:block text-xs text-slate-500 dark:text-slate-400 truncate">${metaParts.join(' · ')}</p>
+                                    <p class="text-sm font-medium text-slate-900 dark:text-slate-100 wrap-anywhere">${this.escapeHtml(label)}${isTransfer ? ' <span class="text-xs font-normal text-blue-600 dark:text-blue-400">· transfer.</span>' : ''}${jointHint}</p>
+                                    <p class="hidden md:block text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${metaParts.join(' · ')}</p>
                                 </div>
                             </div>
                             <p class="md:hidden text-sm font-mono tabular-nums font-semibold shrink-0 ${amountClass}">
                                 ${prefix}${this.formatCurrency(Math.abs(displayAmount))}
                             </p>
                         </div>
-                        <div class="flex items-center justify-between md:justify-end gap-2 pl-4.5 md:pl-0 shrink-0">
-                            <p class="md:hidden text-xs text-slate-500 dark:text-slate-400 truncate min-w-0">${metaParts.join(' · ')}</p>
+                        <div class="flex items-center justify-between md:justify-end gap-2 pl-4 md:pl-0 shrink-0">
+                            <p class="md:hidden text-xs text-slate-500 dark:text-slate-400 wrap-anywhere min-w-0 flex-1">${metaParts.join(' · ')}</p>
                             <div class="flex items-center gap-1 shrink-0 ml-auto md:ml-0">
                                 <p class="hidden md:block text-sm font-mono tabular-nums font-semibold mr-1.5 ${amountClass}">
                                     ${prefix}${this.formatCurrency(Math.abs(displayAmount))}
@@ -10035,8 +10043,8 @@ class FinanzasApp {
                             <div class="h-1.5 rounded-full" style="width:${barWidth.toFixed(1)}%;background:${barColor}"></div>
                         </div>
                         ${gp ? `
-                            <div class="mt-1 flex items-center justify-between gap-2 text-[11px] ${gp.textClass}">
-                                <span class="inline-flex items-center gap-1 min-w-0 truncate">
+                            <div class="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] ${gp.textClass}">
+                                <span class="inline-flex items-center gap-1 min-w-0 wrap-anywhere">
                                     ${gp.icon ? `<i data-lucide="${gp.icon}" class="w-3 h-3 shrink-0"></i>` : ''}
                                     <span>${gp.statusText}</span>
                                 </span>
@@ -10048,12 +10056,12 @@ class FinanzasApp {
                                 const lp = l.limit > 0 ? this.evaluateBudgetProgress(l.amount, l.limit, group.color) : null;
                                 return `
                                     <div>
-                                        <div class="flex justify-between items-center text-xs text-slate-600 dark:text-slate-400">
-                                            <span class="truncate pr-2 inline-flex items-center gap-1">
+                                        <div class="flex flex-wrap sm:flex-nowrap justify-between items-baseline gap-1 text-xs text-slate-600 dark:text-slate-400">
+                                            <span class="min-w-0 pr-2 inline-flex items-center gap-1 wrap-anywhere">
                                                 ${lp?.icon ? `<i data-lucide="${lp.icon}" class="w-3 h-3 shrink-0 ${lp.textClass}"></i>` : ''}
-                                                <span class="truncate">${this.escapeHtml(l.name)}</span>
+                                                <span>${this.escapeHtml(l.name)}</span>
                                             </span>
-                                            <span class="font-mono tabular-nums shrink-0 ${lp ? lp.textClass : 'text-slate-700 dark:text-slate-300'}">${this.formatCurrency(l.amount)}${lp ? ` / ${this.formatCurrency(lp.limit)} (${lp.pct}%)` : ''}</span>
+                                            <span class="font-mono tabular-nums shrink-0 ml-auto ${lp ? lp.textClass : 'text-slate-700 dark:text-slate-300'}">${this.formatCurrency(l.amount)}${lp ? ` / ${this.formatCurrency(lp.limit)} (${lp.pct}%)` : ''}</span>
                                         </div>
                                         ${lp ? `
                                             <div class="mt-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1 overflow-hidden">
@@ -10189,13 +10197,13 @@ class FinanzasApp {
             const letter = typeLetters[tpl.tipo] || 'G';
             const amtText = tpl.amount > 0 ? `<span class="font-mono tabular-nums text-slate-500 dark:text-slate-400 ml-1">${this.formatCurrency(tpl.amount)}</span>` : '';
             return `
-                <div class="inline-flex items-stretch rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-                    <button type="button" data-apply-template="${this.escapeHtml(tpl.id)}" class="px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
-                        <span class="font-mono text-[10px] font-bold ${colorCls}">${letter}</span>
-                        <span>${this.escapeHtml(tpl.name)}</span>
-                        ${amtText}
+                <div class="inline-flex items-stretch max-w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+                    <button type="button" data-apply-template="${this.escapeHtml(tpl.id)}" class="min-w-0 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
+                        <span class="font-mono text-[10px] font-bold shrink-0 ${colorCls}">${letter}</span>
+                        <span class="truncate">${this.escapeHtml(tpl.name)}</span>
+                        ${amtText ? `<span class="shrink-0">${amtText}</span>` : ''}
                     </button>
-                    <button type="button" data-delete-template="${this.escapeHtml(tpl.id)}" title="Eliminar plantilla" class="px-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border-l border-slate-200 dark:border-slate-700 transition-colors flex items-center">
+                    <button type="button" data-delete-template="${this.escapeHtml(tpl.id)}" title="Eliminar plantilla" class="px-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border-l border-slate-200 dark:border-slate-700 transition-colors flex items-center shrink-0">
                         <i data-lucide="x" class="w-3 h-3"></i>
                     </button>
                 </div>
@@ -10753,7 +10761,7 @@ class FinanzasApp {
 
         document.querySelectorAll('#mobileSummaryTabs .mobile-summary-tab').forEach((btn) => {
             const active = btn.dataset.summaryTab === tab;
-            btn.className = 'mobile-summary-tab flex-1 min-h-[40px] px-2.5 py-1.5 text-xs rounded-lg transition-all text-center whitespace-nowrap ' + (
+            btn.className = 'mobile-summary-tab w-full min-w-0 min-h-[40px] px-1.5 sm:px-3 py-1.5 text-xs rounded-lg transition-all text-center truncate ' + (
                 active
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
@@ -10777,16 +10785,14 @@ class FinanzasApp {
                     const netTone = net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
                     const sign = net > 0 ? '+' : '';
                     return `
-                        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
-                            <div class="min-w-0">
-                                <p class="text-sm font-medium text-slate-800 dark:text-slate-100">${monthNames[idx]}</p>
-                                <p class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                    Ingr. ${this.formatCurrency(mData.income)} · Gast. ${this.formatCurrency(mData.expenses)}
-                                </p>
+                        <div class="flex flex-col gap-1 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+                            <div class="flex items-center justify-between gap-2 min-w-0">
+                                <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${monthNames[idx]}</p>
+                                <p class="text-sm font-mono tabular-nums font-semibold shrink-0 ${netTone}">${sign}${this.formatCurrency(net)}</p>
                             </div>
-                            <div class="text-right font-mono tabular-nums shrink-0">
-                                <p class="text-sm font-semibold ${netTone}">${sign}${this.formatCurrency(net)}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Acum. ${this.formatCurrency(running)}</p>
+                            <div class="flex flex-wrap items-baseline justify-between gap-1 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                <span class="min-w-0 wrap-anywhere">Ingr. ${this.formatCurrency(mData.income)} · Gast. ${this.formatCurrency(mData.expenses)}</span>
+                                <span class="shrink-0">Acum. ${this.formatCurrency(running)}</span>
                             </div>
                         </div>`;
                 }).join('');
@@ -10797,7 +10803,7 @@ class FinanzasApp {
                     .slice(0, 5)
                     .map((g) => `
                         <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-b-0 text-xs">
-                            <span class="flex items-center gap-2 min-w-0 text-slate-700 dark:text-slate-200">
+                            <span class="flex items-center gap-2 min-w-0 flex-1 text-slate-700 dark:text-slate-200">
                                 <span class="w-2 h-2 rounded-full shrink-0" style="background:${g.color}"></span>
                                 <span class="truncate">${this.escapeHtml(g.name)}</span>
                             </span>
@@ -10806,21 +10812,21 @@ class FinanzasApp {
 
                 bodyEl.innerHTML = `
                     <div class="grid grid-cols-2 gap-2.5">
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total Ingresos</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">${this.formatCurrency(stats.totalIncome)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Total Ingresos</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">${this.formatCurrency(stats.totalIncome)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total Gastos</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400 mt-0.5">${this.formatCurrency(stats.totalExpenses)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Total Gastos</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400 mt-0.5 truncate">${this.formatCurrency(stats.totalExpenses)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Balance Anual</p>
-                            <p class="text-base font-mono tabular-nums font-bold ${balTone} mt-0.5">${stats.totalBalance >= 0 ? '+' : ''}${this.formatCurrency(stats.totalBalance)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Balance Anual</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold ${balTone} mt-0.5 truncate">${stats.totalBalance >= 0 ? '+' : ''}${this.formatCurrency(stats.totalBalance)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Tasa de ahorro</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5">${stats.savingsRate.toFixed(1)}%</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Tasa de ahorro</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5 truncate">${stats.savingsRate.toFixed(1)}%</p>
                         </div>
                     </div>
                     ${topGroups ? `
@@ -10860,38 +10866,36 @@ class FinanzasApp {
                     totalDeducciones += ded;
 
                     monthCards.push(`
-                        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
-                            <div class="min-w-0">
-                                <p class="text-sm font-medium text-slate-800 dark:text-slate-100">${monthNames[m - 1]} <span class="text-xs font-normal ${d?.isSaved ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">· ${d?.isSaved ? 'Guardado' : 'Prev.'}</span></p>
-                                <p class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                    Dev. ${this.formatCurrency(dev)} · IRPF ${this.formatCurrency(irpf)} · SS ${this.formatCurrency(ss)}
-                                </p>
+                        <div class="flex flex-col gap-1 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+                            <div class="flex items-center justify-between gap-2 min-w-0">
+                                <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${monthNames[m - 1]} <span class="text-xs font-normal ${d?.isSaved ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">· ${d?.isSaved ? 'Guardado' : 'Prev.'}</span></p>
+                                <span class="text-sm font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">${this.formatCurrency(neto)}</span>
                             </div>
-                            <div class="text-right font-mono tabular-nums shrink-0">
-                                <p class="text-sm font-semibold text-emerald-600 dark:text-emerald-400">${this.formatCurrency(neto)}</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Líquido</p>
+                            <div class="flex flex-wrap items-baseline justify-between gap-1 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                <span class="min-w-0 wrap-anywhere">Dev. ${this.formatCurrency(dev)} · IRPF ${this.formatCurrency(irpf)} · SS ${this.formatCurrency(ss)}</span>
+                                <span class="font-sans shrink-0">Líquido</span>
                             </div>
                         </div>`);
                 }
 
                 bodyEl.innerHTML = `
                     <div class="grid grid-cols-2 gap-2.5">
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Neto anual (12m)</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">${this.formatCurrency(totalNeto)}</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${savedCount}/12 guardadas</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Neto anual (12m)</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">${this.formatCurrency(totalNeto)}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">${savedCount}/12 guardadas</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total devengado</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5">${this.formatCurrency(totalDevengado)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Total devengado</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">${this.formatCurrency(totalDevengado)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">IRPF retenido</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5">${this.formatCurrency(totalIRPF)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">IRPF retenido</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5 truncate">${this.formatCurrency(totalIRPF)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total deducciones</p>
-                            <p class="text-base font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400 mt-0.5">${this.formatCurrency(totalDeducciones)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Total deducciones</p>
+                            <p class="text-sm sm:text-base font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400 mt-0.5 truncate">${this.formatCurrency(totalDeducciones)}</p>
                         </div>
                     </div>
                     <div class="space-y-2">
@@ -10916,44 +10920,44 @@ class FinanzasApp {
                 const activeDeds = Object.entries(deds)
                     .filter(([, val]) => Number(val) > 0.001)
                     .map(([k, val]) => `
-                        <div class="flex justify-between text-xs py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-b-0">
-                            <span class="text-slate-600 dark:text-slate-300 capitalize">${this.escapeHtml(k.replace(/([A-Z])/g, ' $1'))}</span>
-                            <span class="font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">${this.formatCurrency(val)}</span>
+                        <div class="flex items-baseline justify-between gap-2 text-xs py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-b-0">
+                            <span class="text-slate-600 dark:text-slate-300 capitalize min-w-0 flex-1 wrap-anywhere">${this.escapeHtml(k.replace(/([A-Z])/g, ' $1'))}</span>
+                            <span class="font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">${this.formatCurrency(val)}</span>
                         </div>`).join('');
 
                 bodyEl.innerHTML = `
-                    <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between gap-3">
-                        <div>
+                    <div class="p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="min-w-0">
                             <p class="text-xs text-slate-500 dark:text-slate-400">Resultado estimado · ${modLabel}</p>
-                            <p class="text-xl font-mono tabular-nums font-bold ${resTone} mt-0.5">${this.formatCurrency(Math.abs(decl.resultado || 0))} (${resLabel})</p>
+                            <p class="text-lg sm:text-xl font-mono tabular-nums font-bold ${resTone} mt-0.5 wrap-anywhere">${this.formatCurrency(Math.abs(decl.resultado || 0))} (${resLabel})</p>
                         </div>
-                        <div class="text-right font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                        <div class="flex sm:block gap-3 sm:text-right font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 shrink-0">
                             <span class="block">Marginal ${(decl.tipoMarginal || 0).toFixed(1)}%</span>
                             <span class="block">Efectivo ${(decl.tipoEfectivo || 0).toFixed(1)}%</span>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2.5">
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Base Liquidable General</p>
-                            <p class="text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5">${this.formatCurrency(decl.baseLiquidableGeneral)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Base Liq. General</p>
+                            <p class="text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">${this.formatCurrency(decl.baseLiquidableGeneral)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Base Liquidable Ahorro</p>
-                            <p class="text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5">${this.formatCurrency(decl.baseLiquidableAhorro)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Base Liq. Ahorro</p>
+                            <p class="text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">${this.formatCurrency(decl.baseLiquidableAhorro)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Cuota Líquida</p>
-                            <p class="text-sm font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5">${this.formatCurrency(decl.cuotaLiquida)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Cuota Líquida</p>
+                            <p class="text-sm font-mono tabular-nums font-bold text-blue-600 dark:text-blue-400 mt-0.5 truncate">${this.formatCurrency(decl.cuotaLiquida)}</p>
                         </div>
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Retenciones totales</p>
-                            <p class="text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5">${this.formatCurrency(decl.totalRetenciones)}</p>
+                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 min-w-0">
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Retenciones totales</p>
+                            <p class="text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate">${this.formatCurrency(decl.totalRetenciones)}</p>
                         </div>
                     </div>
                     <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 space-y-1.5 text-xs">
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="text-slate-500">Cuota Íntegra Total</span><span class="font-mono tabular-nums font-medium">${this.formatCurrency(decl.cuotaIntegra)}</span></div>
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800"><span class="text-slate-500">Minoración cuota Bizkaia</span><span class="font-mono tabular-nums text-emerald-600">-${this.formatCurrency(decl.minoracionCuota)}</span></div>
-                        <div class="flex justify-between py-1"><span class="text-slate-500">Deducciones aplicadas</span><span class="font-mono tabular-nums text-emerald-600">-${this.formatCurrency(decl.deductionsApplied)}</span></div>
+                        <div class="flex justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800"><span class="text-slate-500 min-w-0">Cuota Íntegra Total</span><span class="font-mono tabular-nums font-medium shrink-0">${this.formatCurrency(decl.cuotaIntegra)}</span></div>
+                        <div class="flex justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800"><span class="text-slate-500 min-w-0">Minoración cuota Bizkaia</span><span class="font-mono tabular-nums text-emerald-600 shrink-0">-${this.formatCurrency(decl.minoracionCuota)}</span></div>
+                        <div class="flex justify-between gap-2 py-1"><span class="text-slate-500 min-w-0">Deducciones aplicadas</span><span class="font-mono tabular-nums text-emerald-600 shrink-0">-${this.formatCurrency(decl.deductionsApplied)}</span></div>
                     </div>
                     ${activeDeds ? `
                     <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
@@ -11458,20 +11462,20 @@ class FinanzasApp {
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <div class="flex items-baseline justify-between gap-2 sm:block">
-                                                <p class="text-sm font-medium text-slate-900 dark:text-slate-100 break-words">${this.escapeHtml(acc.name)}${acc.isJoint ? ' <span class="text-xs font-normal text-pink-600 dark:text-pink-400">conjunta</span>' : ''}${isArchived ? ' <span class="text-xs font-normal text-slate-500 dark:text-slate-400">· archivada</span>' : ''}</p>
+                                                <p class="text-sm font-medium text-slate-900 dark:text-slate-100 wrap-anywhere">${this.escapeHtml(acc.name)}${acc.isJoint ? ' <span class="text-xs font-normal text-pink-600 dark:text-pink-400">conjunta</span>' : ''}${isArchived ? ' <span class="text-xs font-normal text-slate-500 dark:text-slate-400">· archivada</span>' : ''}</p>
                                                 <p class="sm:hidden text-sm font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 shrink-0">${this.formatCurrency(mineHoy)}</p>
                                             </div>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${this.escapeHtml(typeLabel)} · ${this.escapeHtml(acc.bank || 'Sin banco')}</p>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400">${txCount} movimientos${jointHint}</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed wrap-anywhere">${this.escapeHtml(typeLabel)} · ${this.escapeHtml(acc.bank || 'Sin banco')}</p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${txCount} movimientos${jointHint}</p>
                                         </div>
                                     </button>
-                                    <div class="flex items-center justify-between sm:justify-end gap-3 pl-7 sm:pl-0 sm:flex-shrink-0">
-                                        <div class="text-left sm:text-right">
+                                    <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-2 sm:pl-0 sm:flex-shrink-0">
+                                        <div class="text-left sm:text-right min-w-0">
                                             <p class="hidden sm:block text-sm font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">${this.formatCurrency(mineHoy)}</p>
                                             <p class="text-xs text-slate-500 dark:text-slate-400">${acc.isJoint ? 'Tu parte · a hoy' : 'Saldo a hoy'}</p>
                                             ${finLine}
                                         </div>
-                                        <div class="flex items-center space-x-1 flex-shrink-0">
+                                        <div class="flex items-center space-x-1 flex-shrink-0 ml-auto sm-ml-0">
                                             ${actionButtonsHtml}
                                         </div>
                                     </div>
@@ -11556,9 +11560,9 @@ class FinanzasApp {
 
             return `
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-2 py-2 md:py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
-                    <div class="flex items-center justify-between gap-2 min-w-0 flex-1">
-                        <div class="min-w-0 pr-1">
-                            <p class="text-xs font-medium truncate text-slate-800 dark:text-slate-100">${this.escapeHtml(label)}${isTransfer ? ' <span class="text-blue-600 dark:text-blue-400">transfer.</span>' : ''}</p>
+                    <div class="flex items-start md:items-center justify-between gap-2 min-w-0 flex-1">
+                        <div class="min-w-0 flex-1 pr-1">
+                            <p class="text-xs font-medium wrap-anywhere text-slate-800 dark:text-slate-100">${this.escapeHtml(label)}${isTransfer ? ' <span class="text-blue-600 dark:text-blue-400">transfer.</span>' : ''}</p>
                             <p class="hidden md:block text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">${this.formatDate(transaction.date)}</p>
                         </div>
                         <span class="md:hidden text-xs font-mono tabular-nums font-semibold shrink-0 ${amountClass}">${prefix}${this.formatCurrency(Math.abs(displayAmount))}</span>
@@ -11701,10 +11705,10 @@ class FinanzasApp {
                 const m = idx + 1;
                 const factor = p.seasonalFactors?.[m] ?? 1.0;
                 return `
-                    <label class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[11px]">
-                        <span class="text-slate-500 dark:text-slate-400">${name}</span>
+                    <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-[11px] min-w-0">
+                        <span class="text-slate-500 dark:text-slate-400 shrink-0">${name}</span>
                         <input type="number" step="0.05" min="0.1" max="5" data-proj-season-month="${m}" value="${Number(factor).toFixed(2)}"
-                            class="w-12 text-right font-mono tabular-nums bg-transparent text-slate-900 dark:text-slate-100 focus:outline-none">
+                            class="w-12 min-w-0 text-right font-mono tabular-nums bg-transparent text-slate-900 dark:text-slate-100 focus:outline-none">
                     </label>`;
             }).join('');
 
@@ -11727,9 +11731,9 @@ class FinanzasApp {
             accList.innerHTML = (accounts || []).map((acc) => {
                 const included = !excludedSet.has(String(acc.id));
                 return `
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
-                        <input type="checkbox" data-proj-account-id="${this.escapeHtml(String(acc.id))}" ${included ? 'checked' : ''} class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500">
-                        <span class="truncate max-w-[140px]">${this.escapeHtml(acc.name)}</span>
+                    <label class="inline-flex items-center gap-1.5 max-w-full min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+                        <input type="checkbox" data-proj-account-id="${this.escapeHtml(String(acc.id))}" ${included ? 'checked' : ''} class="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 shrink-0">
+                        <span class="truncate">${this.escapeHtml(acc.name)}</span>
                     </label>`;
             }).join('');
 
@@ -11935,14 +11939,14 @@ class FinanzasApp {
                     Cambio real de saldo: <strong class="font-mono tabular-nums text-slate-700 dark:text-slate-200">${this.formatCurrency(realChange)}</strong>
                     (apertura ${this.formatCurrency(opening)} → cierre ${this.formatCurrency(closing.totalActual)})
                 </p>
-                <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
                     <table class="w-full text-xs">
                         <thead class="bg-slate-50 dark:bg-slate-800/70">
                             <tr>
                                 <th class="px-3 py-2 text-left text-slate-600 dark:text-slate-300">Cuenta</th>
-                                <th class="px-3 py-2 text-right text-slate-600 dark:text-slate-300">Contable</th>
-                                <th class="px-3 py-2 text-right text-slate-600 dark:text-slate-300">Real</th>
-                                <th class="px-3 py-2 text-right text-slate-600 dark:text-slate-300">Desv.</th>
+                                <th class="px-3 py-2 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">Contable</th>
+                                <th class="px-3 py-2 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">Real</th>
+                                <th class="px-3 py-2 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">Desv.</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -11950,10 +11954,10 @@ class FinanzasApp {
                                 const d = a.deviation;
                                 const s = d > 0 ? '+' : '';
                                 return `<tr>
-                                    <td class="px-3 py-2 text-slate-800 dark:text-slate-100">${this.escapeHtml(a.accountName || a.accountId)}</td>
-                                    <td class="px-3 py-2 text-right font-mono tabular-nums">${this.formatCurrency(a.bookBalance)}</td>
-                                    <td class="px-3 py-2 text-right font-mono tabular-nums">${this.formatCurrency(a.actualBalance)}</td>
-                                    <td class="px-3 py-2 text-right font-mono tabular-nums font-medium ${d >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${s}${this.formatCurrency(d)}</td>
+                                    <td class="px-3 py-2 text-slate-800 dark:text-slate-100 wrap-anywhere">${this.escapeHtml(a.accountName || a.accountId)}</td>
+                                    <td class="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">${this.formatCurrency(a.bookBalance)}</td>
+                                    <td class="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">${this.formatCurrency(a.actualBalance)}</td>
+                                    <td class="px-3 py-2 text-right font-mono tabular-nums font-medium whitespace-nowrap ${d >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${s}${this.formatCurrency(d)}</td>
                                 </tr>`;
                             }).join('')}
                         </tbody>
@@ -11998,11 +12002,11 @@ class FinanzasApp {
                 const formulaHint = `${this.formatCurrency(row.openingMine ?? row.openingFull ?? 0)} + ${this.formatCurrency(row.monthIncome || 0)} − ${this.formatCurrency(row.monthExpense || 0)}`;
                 return `
                     <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40" data-account-id="${row.accountId}">
-                        <div class="flex items-center justify-between mb-1 gap-2">
-                            <span class="text-sm font-medium text-slate-900 dark:text-slate-100">${this.escapeHtml(row.accountName)}${row.isJoint ? ' <span class="text-xs font-normal text-pink-600 dark:text-pink-400">conjunta</span>' : ''}</span>
-                            <span class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 text-right">${bookLabel}</span>
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-1 gap-1 sm:gap-2">
+                            <span class="text-sm font-medium text-slate-900 dark:text-slate-100 wrap-anywhere min-w-0">${this.escapeHtml(row.accountName)}${row.isJoint ? ' <span class="text-xs font-normal text-pink-600 dark:text-pink-400">conjunta</span>' : ''}</span>
+                            <span class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 sm:text-right shrink-0">${bookLabel}</span>
                         </div>
-                        <p class="text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500 mb-2 truncate" title="${this.escapeHtml(formulaHint)}">${this.escapeHtml(formulaHint)}</p>
+                        <p class="text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500 mb-2 wrap-anywhere" title="${this.escapeHtml(formulaHint)}">${this.escapeHtml(formulaHint)}</p>
                         <label class="block text-xs text-slate-600 dark:text-slate-400 mb-1">Saldo real en banco (€)${jointHint}</label>
                         <input type="number" step="0.01" class="closing-actual-input w-full px-3 py-2 font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                             data-account-id="${row.accountId}"
@@ -12403,7 +12407,7 @@ class FinanzasApp {
                 const absRes = Math.abs(declaration.resultado);
                 const isRefund = declaration.resultado <= 0;
                 resEl.textContent = `${this.formatCurrency(absRes)} ${isRefund ? '(A devolver)' : '(A pagar)'}`;
-                resEl.className = `text-lg sm:text-xl font-mono tabular-nums font-bold ${isRefund ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+                resEl.className = `text-lg sm:text-xl font-mono tabular-nums font-bold wrap-anywhere ${isRefund ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
             }
             if (resSub) {
                 resSub.textContent = `Retenciones: ${this.formatCurrency(declaration.totalRetenciones)} · Cuota líq: ${this.formatCurrency(declaration.cuotaLiquida)}`;
@@ -12471,46 +12475,46 @@ class FinanzasApp {
             const taxDetailsEl = document.getElementById('taxDetails');
             if (taxDetailsEl) {
                 taxDetailsEl.innerHTML = `
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Rendimientos íntegros trabajo (Base IRPF + EPSV emp.):</span>
-                        <span class="font-mono font-medium">${this.formatCurrency(declaration.ingresosTrabajo)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Rendimientos íntegros trabajo (Base IRPF + EPSV emp.):</span>
+                        <span class="font-mono font-medium shrink-0 text-right">${this.formatCurrency(declaration.ingresosTrabajo)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Gastos deducibles Seg. Social:</span>
-                        <span class="font-mono text-red-500">-${this.formatCurrency(declaration.gastosTrabajoSS)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Gastos deducibles Seg. Social:</span>
+                        <span class="font-mono text-red-500 shrink-0 text-right">-${this.formatCurrency(declaration.gastosTrabajoSS)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Bonificación del trabajo (Art. 23 Bizkaia):</span>
-                        <span class="font-mono text-emerald-600">-${this.formatCurrency(declaration.bonificacionTrabajo)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Bonificación del trabajo (Art. 23 Bizkaia):</span>
+                        <span class="font-mono text-emerald-600 shrink-0 text-right">-${this.formatCurrency(declaration.bonificacionTrabajo)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-medium">
-                        <span class="text-slate-800 dark:text-slate-200">Base Imponible General:</span>
-                        <span class="font-mono">${this.formatCurrency(declaration.baseGeneral)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-medium">
+                        <span class="text-slate-800 dark:text-slate-200 min-w-0 flex-1 wrap-anywhere">Base Imponible General:</span>
+                        <span class="font-mono shrink-0 text-right">${this.formatCurrency(declaration.baseGeneral)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-blue-600 dark:text-blue-400">
-                        <span>Reducción EPSV / Planes de pensiones:</span>
-                        <span class="font-mono">-${this.formatCurrency(declaration.reduccionPrevision)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-blue-600 dark:text-blue-400">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Reducción EPSV / Planes de pensiones:</span>
+                        <span class="font-mono shrink-0 text-right">-${this.formatCurrency(declaration.reduccionPrevision)}</span>
                     </div>
                     ${(declaration.tributacionConjunta || declaration.reduccionConjunta > 0) ? `
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-blue-600 dark:text-blue-400">
-                        <span>Reducción por tributación conjunta:</span>
-                        <span class="font-mono">-${this.formatCurrency(declaration.reduccionConjunta)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-blue-600 dark:text-blue-400">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Reducción por tributación conjunta:</span>
+                        <span class="font-mono shrink-0 text-right">-${this.formatCurrency(declaration.reduccionConjunta)}</span>
                     </div>` : ''}
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-semibold bg-slate-50 dark:bg-slate-800/40 px-1 rounded">
-                        <span>Base Liquidable General:</span>
-                        <span class="font-mono tabular-nums text-blue-600 dark:text-blue-400">${this.formatCurrency(declaration.baseLiquidableGeneral)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-semibold bg-slate-50 dark:bg-slate-800/40 px-1 rounded">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Base Liquidable General:</span>
+                        <span class="font-mono tabular-nums text-blue-600 dark:text-blue-400 shrink-0 text-right">${this.formatCurrency(declaration.baseLiquidableGeneral)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 pt-2">
-                        <span class="text-slate-600 dark:text-slate-400">Rendimiento capital mobiliario:</span>
-                        <span class="font-mono tabular-nums font-medium">${this.formatCurrency(declaration.capitalMobiliario)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 pt-2">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Rendimiento capital mobiliario:</span>
+                        <span class="font-mono tabular-nums font-medium shrink-0 text-right">${this.formatCurrency(declaration.capitalMobiliario)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Rendimiento capital inmobiliario (Alquiler):</span>
-                        <span class="font-mono tabular-nums font-medium ${declaration.capitalInmobiliario < 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">${this.formatCurrency(declaration.capitalInmobiliario)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Rendimiento capital inmobiliario (Alquiler):</span>
+                        <span class="font-mono tabular-nums font-medium shrink-0 text-right ${declaration.capitalInmobiliario < 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}">${this.formatCurrency(declaration.capitalInmobiliario)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-semibold bg-emerald-50/60 dark:bg-emerald-950/30 px-1 rounded">
-                        <span>Base Liquidable del Ahorro (Mob + Inmob):</span>
-                        <span class="font-mono tabular-nums text-emerald-600 dark:text-emerald-400">${this.formatCurrency(declaration.baseLiquidableAhorro)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-semibold bg-emerald-50/60 dark:bg-emerald-950/30 px-1 rounded">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Base Liquidable del Ahorro (Mob + Inmob):</span>
+                        <span class="font-mono tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0 text-right">${this.formatCurrency(declaration.baseLiquidableAhorro)}</span>
                     </div>
                 `;
             }
@@ -12522,41 +12526,41 @@ class FinanzasApp {
                     ? `-${this.formatCurrency(declaration.deductionsApplied)} (de ${this.formatCurrency(declaration.totalDeductions)})`
                     : `-${this.formatCurrency(declaration.totalDeductions)}`;
                 taxLiqEl.innerHTML = `
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Cuota previa General:</span>
-                        <span class="font-mono">${this.formatCurrency(declaration.cuotaIntegraGeneralPrevia)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Cuota previa General:</span>
+                        <span class="font-mono shrink-0 text-right">${this.formatCurrency(declaration.cuotaIntegraGeneralPrevia)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-emerald-600">
-                        <span>Minoración de cuota Bizkaia:</span>
-                        <span class="font-mono">-${this.formatCurrency(declaration.minoracionCuota)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-emerald-600">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Minoración de cuota Bizkaia:</span>
+                        <span class="font-mono shrink-0 text-right">-${this.formatCurrency(declaration.minoracionCuota)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Cuota íntegra General:</span>
-                        <span class="font-mono font-medium">${this.formatCurrency(declaration.cuotaIntegraGeneral)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Cuota íntegra General:</span>
+                        <span class="font-mono font-medium shrink-0 text-right">${this.formatCurrency(declaration.cuotaIntegraGeneral)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800">
-                        <span class="text-slate-600 dark:text-slate-400">Cuota íntegra Ahorro:</span>
-                        <span class="font-mono font-medium">${this.formatCurrency(declaration.cuotaIntegraAhorro)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800">
+                        <span class="text-slate-600 dark:text-slate-400 min-w-0 flex-1 wrap-anywhere">Cuota íntegra Ahorro:</span>
+                        <span class="font-mono font-medium shrink-0 text-right">${this.formatCurrency(declaration.cuotaIntegraAhorro)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-medium">
-                        <span class="text-slate-800 dark:text-slate-200">Cuota Íntegra Total:</span>
-                        <span class="font-mono">${this.formatCurrency(declaration.cuotaIntegra)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-medium">
+                        <span class="text-slate-800 dark:text-slate-200 min-w-0 flex-1 wrap-anywhere">Cuota Íntegra Total:</span>
+                        <span class="font-mono shrink-0 text-right">${this.formatCurrency(declaration.cuotaIntegra)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 font-medium">
-                        <span>Deducciones aplicadas:</span>
-                        <span class="font-mono">${dedAppliedText}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 font-medium">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Deducciones aplicadas:</span>
+                        <span class="font-mono shrink-0 text-right">${dedAppliedText}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-bold bg-slate-50 dark:bg-slate-800/50 px-1 rounded">
-                        <span>Cuota Líquida:</span>
-                        <span class="font-mono">${this.formatCurrency(declaration.cuotaLiquida)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 font-bold bg-slate-50 dark:bg-slate-800/50 px-1 rounded">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Cuota Líquida:</span>
+                        <span class="font-mono shrink-0 text-right">${this.formatCurrency(declaration.cuotaLiquida)}</span>
                     </div>
-                    <div class="flex justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300">
-                        <span>Retenciones a cuenta (Trabajo + Remunerada + Atrib.):</span>
-                        <span class="font-mono">${this.formatCurrency(declaration.totalRetenciones)}</span>
+                    <div class="flex items-baseline justify-between gap-2 text-xs py-1 border-b border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                        <span class="min-w-0 flex-1 wrap-anywhere">Retenciones a cuenta (Trabajo + Remunerada + Atrib.):</span>
+                        <span class="font-mono shrink-0 text-right">${this.formatCurrency(declaration.totalRetenciones)}</span>
                     </div>
-                    <div class="flex justify-between text-sm py-1.5 font-bold ${declaration.resultado <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
-                        <span>Resultado Final:</span>
-                        <span class="font-mono">${this.formatCurrency(Math.abs(declaration.resultado))} ${declaration.resultado <= 0 ? '(A DEVOLVER)' : '(A PAGAR)'}</span>
+                    <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm py-1.5 font-bold ${declaration.resultado <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                        <span class="min-w-0">Resultado Final:</span>
+                        <span class="font-mono shrink-0 text-right">${this.formatCurrency(Math.abs(declaration.resultado))} ${declaration.resultado <= 0 ? '(A DEVOLVER)' : '(A PAGAR)'}</span>
                     </div>
                 `;
             }
@@ -12633,9 +12637,9 @@ class FinanzasApp {
                 if (items.length) {
                     dedListEl.innerHTML = items.map(d => `
                         <div class="flex items-start justify-between gap-2 text-xs py-1.5 border-b border-slate-100 dark:border-slate-800" title="${this.escapeHtml(d.limitHint || '')}">
-                            <div class="min-w-0">
-                                <span class="text-slate-700 dark:text-slate-300 block">${d.label}</span>
-                                <span class="text-[10px] text-slate-400 dark:text-slate-500 block">${this.escapeHtml(d.limitHint || '')}</span>
+                            <div class="min-w-0 flex-1">
+                                <span class="text-slate-700 dark:text-slate-300 block wrap-anywhere">${d.label}</span>
+                                <span class="text-[10px] text-slate-400 dark:text-slate-500 block wrap-anywhere">${this.escapeHtml(d.limitHint || '')}</span>
                             </div>
                             <span class="font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400 shrink-0">${this.formatCurrency(d.val)}</span>
                         </div>
@@ -12675,12 +12679,12 @@ class FinanzasApp {
 
             return `
                 <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                    <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                        <div>
-                            <h4 class="text-xs font-semibold text-slate-800 dark:text-slate-100">${title}</h4>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">${subtitle}</p>
+                    <div class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <h4 class="text-xs font-semibold text-slate-800 dark:text-slate-100 wrap-anywhere">${title}</h4>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 wrap-anywhere">${subtitle}</p>
                         </div>
-                        <div class="text-right font-mono tabular-nums">
+                        <div class="text-right font-mono tabular-nums shrink-0 ml-auto">
                             <span class="block text-[10px] text-slate-500 dark:text-slate-400">Cuota escala</span>
                             <span class="text-xs font-bold text-blue-600 dark:text-blue-400">${this.formatCurrency(cuotaTotal || 0)}</span>
                         </div>
@@ -13431,31 +13435,39 @@ class FinanzasApp {
                 : (isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
 
             return `
-                <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${checked ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}">
-                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                        <label class="min-h-[44px] min-w-[32px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center cursor-pointer shrink-0">
-                            <input type="checkbox" class="historial-row-cb w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500" data-tx-id="${this.escapeHtml(String(t.id))}" ${checked ? 'checked' : ''}>
-                        </label>
-                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${color}"></span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 truncate">${this.escapeHtml(title)}</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono tabular-nums">
-                                ${this.escapeHtml(dateStr)} · <span class="font-sans">${this.escapeHtml(accLabel)}${this.escapeHtml(recurText)}${noteText ? ` · ${this.escapeHtml(noteText)}` : ''}</span>
-                            </p>
+                <div class="px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${checked ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}">
+                    <div class="flex items-start sm:items-center justify-between gap-2 min-w-0 flex-1">
+                        <div class="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                            <label class="min-h-[44px] min-w-[32px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center cursor-pointer shrink-0">
+                                <input type="checkbox" class="historial-row-cb w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500" data-tx-id="${this.escapeHtml(String(t.id))}" ${checked ? 'checked' : ''}>
+                            </label>
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 sm-mt-0" style="background-color:${color}"></span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 wrap-anywhere">${this.escapeHtml(title)}</p>
+                                <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 wrap-anywhere font-mono tabular-nums">
+                                    ${this.escapeHtml(dateStr)} · <span class="font-sans">${this.escapeHtml(accLabel)}${this.escapeHtml(recurText)}${noteText ? ` · ${this.escapeHtml(noteText)}` : ''}</span>
+                                </p>
+                            </div>
                         </div>
+                        <span class="sm:hidden text-xs font-mono tabular-nums font-semibold shrink-0 mt-1 ${amtClass}">${sign}${this.formatCurrency(amt)}</span>
                     </div>
-                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                        <span class="text-xs sm:text-sm font-mono tabular-nums font-semibold ${amtClass}">${sign}${this.formatCurrency(amt)}</span>
-                        <div class="flex items-center">
-                            <button type="button" class="hist-edit-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors" data-tx-id="${this.escapeHtml(String(t.id))}" title="Editar">
-                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" class="hist-dup-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded-lg transition-colors" data-tx-id="${this.escapeHtml(String(t.id))}" title="Duplicar">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" class="hist-del-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors" data-tx-id="${this.escapeHtml(String(t.id))}" title="Eliminar">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
+                    <div class="flex items-center justify-between sm:justify-end gap-2 pl-4 sm:pl-0 shrink-0">
+                        <p class="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 wrap-anywhere min-w-0 flex-1 font-mono tabular-nums">
+                            ${this.escapeHtml(dateStr)} · <span class="font-sans">${this.escapeHtml(accLabel)}${this.escapeHtml(recurText)}${noteText ? ` · ${this.escapeHtml(noteText)}` : ''}</span>
+                        </p>
+                        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto sm-ml-0">
+                            <span class="hidden sm:inline text-sm font-mono tabular-nums font-semibold ${amtClass}">${sign}${this.formatCurrency(amt)}</span>
+                            <div class="flex items-center">
+                                <button type="button" class="hist-edit-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors" data-tx-id="${this.escapeHtml(String(t.id))}" title="Editar">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" class="hist-dup-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded-lg transition-colors" data-tx-id="${this.escapeHtml(String(t.id))}" title="Duplicar">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" class="hist-del-btn min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors" data-tx-id="${this.escapeHtml(String(t.id))}" title="Eliminar">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -13934,8 +13946,8 @@ class FinanzasApp {
         document.querySelectorAll('#recurrentesFilterTabs .rec-filter-btn').forEach((btn) => {
             const active = btn.dataset.recFilter === this.recurrentesFilter;
             btn.className = active
-                ? 'rec-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
-                : 'rec-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
+                ? 'rec-filter-btn w-full sm:w-auto min-w-0 truncate px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-center bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10'
+                : 'rec-filter-btn w-full sm:w-auto min-w-0 truncate px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
         });
 
         const visible = this.recurrentesFilter === 'all'
@@ -13969,19 +13981,19 @@ class FinanzasApp {
             const nextSuggestedTotal = Math.min(240, s.totalOccurrences + 12);
 
             return `
-                <div class="border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-950/40 space-y-3">
-                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
-                        <div class="flex items-start gap-2.5 min-w-0">
+                <div class="border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-slate-950/40 space-y-3 min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 min-w-0">
+                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
                             <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color:${s.color}"></span>
-                            <div class="min-w-0">
-                                <p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">${this.escapeHtml(s.title)}</p>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${this.escapeHtml(s.subtitle)}</p>
-                                <p class="text-[11px] font-mono tabular-nums mt-1 ${statusTone}">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-slate-900 dark:text-slate-100 wrap-anywhere">${this.escapeHtml(s.title)}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 wrap-anywhere">${this.escapeHtml(s.subtitle)}</p>
+                                <p class="text-[11px] font-mono tabular-nums mt-1 wrap-anywhere ${statusTone}">
                                     ${this.escapeHtml(s.frequencyLabel)} · ${this.escapeHtml(statusText)} · ${s.totalOccurrences} cuotas (${s.pastCount} pasadas / ${s.futureCount} futuras)
                                 </p>
                             </div>
                         </div>
-                        <div class="sm:text-right font-mono tabular-nums shrink-0">
+                        <div class="sm:text-right font-mono tabular-nums shrink-0 pl-4 sm:pl-0">
                             <p class="text-sm sm:text-base font-bold ${amtTone}">${this.formatCurrency(s.unitAmount)} <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">/ cuota</span></p>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">
                                 ${this.formatCurrency(s.monthlyEquivalent)}/mes · ${this.formatCurrency(s.annualEquivalent)}/año
@@ -13991,18 +14003,18 @@ class FinanzasApp {
 
                     ${isEditing ? `
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                            <div class="sm:col-span-4">
+                            <div class="sm:col-span-4 min-w-0">
                                 <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recEditFromMonth">Mes de referencia</label>
                                 <select id="recEditFromMonth" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">${monthSelectHtml}</select>
                             </div>
-                            <div class="sm:col-span-4">
+                            <div class="sm:col-span-4 min-w-0">
                                 <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recEditScope">Alcance</label>
                                 <select id="recEditScope" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
                                     <option value="from_month" selected>Desde ese mes en adelante</option>
                                     <option value="only_month">Solo ese mes</option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-4">
+                            <div class="sm:col-span-4 min-w-0">
                                 <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recEditAmountInput">Nuevo importe (€)</label>
                                 <input type="number" step="0.01" min="0.01" id="recEditAmountInput" value="${s.rawEditAmount}" class="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
                             </div>
@@ -14014,41 +14026,41 @@ class FinanzasApp {
                     ` : isExtending ? `
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                             <div class="flex flex-wrap items-end justify-between gap-2.5">
-                                <div class="flex flex-wrap items-end gap-2.5">
-                                    <div>
+                                <div class="flex flex-wrap items-end gap-2.5 min-w-0">
+                                    <div class="min-w-0">
                                         <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1" for="recExtendTargetCount">Total de cuotas (actual: ${s.totalOccurrences})</label>
                                         <input type="number" step="1" min="${s.totalOccurrences + 1}" max="240" id="recExtendTargetCount" value="${nextSuggestedTotal}" class="w-28 px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg">
                                     </div>
-                                    <div class="flex items-center gap-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <button type="button" class="rec-extend-preset-btn px-2.5 py-1.5 text-[11px] font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-target="${Math.min(240, s.totalOccurrences + 6)}">+6 (${Math.min(240, s.totalOccurrences + 6)})</button>
                                         <button type="button" class="rec-extend-preset-btn px-2.5 py-1.5 text-[11px] font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" data-target="${Math.min(240, s.totalOccurrences + 12)}">+12 (${Math.min(240, s.totalOccurrences + 12)})</button>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2 ml-auto">
+                                <div class="flex flex-wrap items-center gap-2 ml-auto">
                                     <button type="button" class="rec-cancel-extend-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
                                     <button type="button" class="rec-save-extend-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-white hover:bg-blue-700" data-rec-id="${this.escapeHtml(s.recurrenceId)}">Ampliar serie</button>
                                 </div>
                             </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Genera cuotas adicionales a partir de la última (${s.lastOccurrenceDate}) manteniendo el importe de ${this.formatCurrency(s.rawEditAmount)}.</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 wrap-anywhere">Genera cuotas adicionales a partir de la última (${s.lastOccurrenceDate}) manteniendo el importe de ${this.formatCurrency(s.rawEditAmount)}.</p>
                         </div>
                     ` : `
-                        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                            <button type="button" class="rec-edit-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
-                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                <span>Editar importe</span>
+                        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <button type="button" class="rec-edit-btn min-h-[40px] md:min-h-0 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 min-w-0" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span class="truncate">Editar importe</span>
                             </button>
-                            <button type="button" class="rec-extend-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
-                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
-                                <span>Ampliar (${s.totalOccurrences})</span>
+                            <button type="button" class="rec-extend-btn min-h-[40px] md:min-h-0 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-xl border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 inline-flex items-center justify-center gap-1.5 min-w-0" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                <i data-lucide="calendar-plus" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span class="truncate">Ampliar (${s.totalOccurrences})</span>
                             </button>
                             ${!s.isFinished ? `
-                                <button type="button" class="rec-pause-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
-                                    <i data-lucide="${s.isPaused ? 'play' : 'pause'}" class="w-3.5 h-3.5"></i>
-                                    <span>${s.isPaused ? 'Reanudar' : 'Pausar'}</span>
+                                <button type="button" class="rec-pause-btn min-h-[40px] md:min-h-0 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-xl border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center justify-center gap-1.5 min-w-0" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                    <i data-lucide="${s.isPaused ? 'play' : 'pause'}" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span class="truncate">${s.isPaused ? 'Reanudar' : 'Pausar'}</span>
                                 </button>
-                                <button type="button" class="rec-end-btn min-h-[40px] md:min-h-0 px-3 py-1.5 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center gap-1.5" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
-                                    <i data-lucide="square-x" class="w-3.5 h-3.5"></i>
-                                    <span>Finalizar serie</span>
+                                <button type="button" class="rec-end-btn min-h-[40px] md:min-h-0 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 inline-flex items-center justify-center gap-1.5 min-w-0" data-rec-id="${this.escapeHtml(s.recurrenceId)}">
+                                    <i data-lucide="square-x" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span class="truncate">Finalizar</span>
                                 </button>
                             ` : ''}
                         </div>
