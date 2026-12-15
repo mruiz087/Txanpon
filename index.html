@@ -1716,14 +1716,16 @@
                             </div>
 
                             <!-- Declaración Sub-Navigation Tabs -->
-                            <div id="rentaSubTabs" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 w-fit max-w-full" role="tablist" aria-label="Secciones de Declaración">
-                                <button type="button" data-renta-tab="resumen" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Resumen y resultado</button>
-                                <button type="button" data-renta-tab="fuentes" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Trabajo, alquiler y ahorro</button>
-                                <button type="button" data-renta-tab="deducciones" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap inline-flex items-center gap-1.5" role="tab">
-                                    <span>Deducciones</span>
-                                    <span id="rentaPersonalSummaryTotal" class="text-[11px] font-mono tabular-nums opacity-80"></span>
-                                </button>
-                                <button type="button" data-renta-tab="escalas" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Escalas y tramos</button>
+                            <div class="flex justify-center">
+                                <div id="rentaSubTabs" class="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 w-fit max-w-full" role="tablist" aria-label="Secciones de Declaración">
+                                    <button type="button" data-renta-tab="resumen" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Resumen y resultado</button>
+                                    <button type="button" data-renta-tab="fuentes" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Trabajo, alquiler y ahorro</button>
+                                    <button type="button" data-renta-tab="deducciones" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap inline-flex items-center gap-1.5" role="tab">
+                                        <span>Deducciones</span>
+                                        <span id="rentaPersonalSummaryTotal" class="text-[11px] font-mono tabular-nums opacity-80"></span>
+                                    </button>
+                                    <button type="button" data-renta-tab="escalas" class="renta-tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap" role="tab">Escalas y tramos</button>
+                                </div>
                             </div>
 
                             <!-- TAB 1: Resumen y Liquidación -->
@@ -3366,8 +3368,8 @@
                 </div>
 
                 <!-- Tabs internas del modal -->
-                <div class="px-4 sm-px-5 pt-3 pb-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
-                    <div class="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1 w-fit max-w-full" role="tablist">
+                <div class="px-4 sm-px-5 pt-3 pb-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex justify-center shrink-0">
+                    <div class="inline-flex flex-wrap items-center justify-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1 w-fit max-w-full" role="tablist">
                         <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-adjust-tab="general">Generales y trabajo</button>
                         <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-adjust-tab="scales">Escalas IRPF</button>
                         <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-adjust-tab="deductions">Deducciones y límites</button>
@@ -3676,21 +3678,21 @@
 
     <!-- JavaScript Files -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="js/database.js?v=1.7.3"></script>
-    <script src="js/encryption.js?v=1.7.3"></script>
-    <script src="js/categories.js?v=1.7.3"></script>
-    <script src="js/math-input.js?v=1.7.3"></script>
-    <script src="js/tax-engine.js?v=1.7.3"></script>
-    <script src="js/payroll.js?v=1.7.3"></script>
-    <script src="js/rental.js?v=1.7.3"></script>
-    <script src="js/accounts.js?v=1.7.3"></script>
-    <script src="js/google-config.js?v=1.7.3"></script>
-    <script src="js/drive-sync.js?v=1.7.3"></script>
-    <script src="js/tolls.js?v=1.7.3"></script>
-    <script src="js/demo-data.js?v=1.7.3"></script>
-    <script src="js/app.js?v=1.7.3"></script>
-    <script src="js/ui.js?v=1.7.3"></script>
-    <script src="js/backup.js?v=1.7.3"></script>
-    <script src="js/main.js?v=1.7.3"></script>
+    <script src="js/database.js?v=1.7.4"></script>
+    <script src="js/encryption.js?v=1.7.4"></script>
+    <script src="js/categories.js?v=1.7.4"></script>
+    <script src="js/math-input.js?v=1.7.4"></script>
+    <script src="js/tax-engine.js?v=1.7.4"></script>
+    <script src="js/payroll.js?v=1.7.4"></script>
+    <script src="js/rental.js?v=1.7.4"></script>
+    <script src="js/accounts.js?v=1.7.4"></script>
+    <script src="js/google-config.js?v=1.7.4"></script>
+    <script src="js/drive-sync.js?v=1.7.4"></script>
+    <script src="js/tolls.js?v=1.7.4"></script>
+    <script src="js/demo-data.js?v=1.7.4"></script>
+    <script src="js/app.js?v=1.7.4"></script>
+    <script src="js/ui.js?v=1.7.4"></script>
+    <script src="js/backup.js?v=1.7.4"></script>
+    <script src="js/main.js?v=1.7.4"></script>
 </body>
 </html>
