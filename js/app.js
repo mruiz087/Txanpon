@@ -10181,7 +10181,7 @@ class FinanzasApp {
         const templates = this.getQuickMovementTemplates();
 
         if (!templates.length) {
-            listEl.innerHTML = '<p class="text-[11px] text-slate-400 dark:text-slate-500">Sin plantillas guardadas. Rellena el formulario y pulsa «Guardar actual».</p>';
+            listEl.innerHTML = '<p class="quick-tpl-empty text-[11px] text-slate-400 dark:text-slate-500">Sin plantillas guardadas. Rellena el formulario y pulsa «Guardar actual».</p>';
             return;
         }
 
@@ -10665,6 +10665,7 @@ class FinanzasApp {
         if (!enabled && this.currentView === view) {
             await this.showView('registro');
         }
+        this.notifyDriveDataChanged();
         this.setupFixedTopBar();
     }
 
@@ -10684,10 +10685,33 @@ class FinanzasApp {
         if (groupEl) {
             groupEl.classList.toggle('hidden', !showNominas && !showDeclaracion);
         }
-        document.getElementById('mobileSummaryNominasBtn')?.classList.toggle('hidden', !nominasEnabled);
-        document.getElementById('mobileSummaryDeclaracionBtn')?.classList.toggle('hidden', !declaracionEnabled);
-        document.querySelector('#mobileSummaryTabs [data-summary-tab="nominas"]')?.classList.toggle('hidden', !nominasEnabled);
-        document.querySelector('#mobileSummaryTabs [data-summary-tab="declaracion"]')?.classList.toggle('hidden', !declaracionEnabled);
+
+        const setMobileNodeVisible = (el, visible) => {
+            if (!el) return;
+            el.classList.toggle('hidden', !visible);
+            el.hidden = !visible;
+        };
+
+        setMobileNodeVisible(document.getElementById('mobileSummaryNominasBtn'), nominasEnabled);
+        setMobileNodeVisible(document.getElementById('mobileSummaryDeclaracionBtn'), declaracionEnabled);
+
+        const nomTab = document.querySelector('#mobileSummaryTabs [data-summary-tab="nominas"]');
+        const declTab = document.querySelector('#mobileSummaryTabs [data-summary-tab="declaracion"]');
+        setMobileNodeVisible(nomTab, nominasEnabled);
+        setMobileNodeVisible(declTab, declaracionEnabled);
+
+        const visibleSummaryTabs = 1 + (nominasEnabled ? 1 : 0) + (declaracionEnabled ? 1 : 0);
+        const tabsWrap = document.getElementById('mobileSummaryTabsWrap');
+        const tabsGrid = document.getElementById('mobileSummaryTabs');
+        if (tabsWrap) {
+            setMobileNodeVisible(tabsWrap, visibleSummaryTabs > 1);
+        }
+        if (tabsGrid) {
+            tabsGrid.classList.remove('grid-cols-1', 'grid-cols-2', 'grid-cols-3');
+            tabsGrid.classList.add(
+                visibleSummaryTabs >= 3 ? 'grid-cols-3' : (visibleSummaryTabs === 2 ? 'grid-cols-2' : 'grid-cols-1')
+            );
+        }
     }
 
     async refreshMobileMoreSummaryPreviews() {
@@ -10760,13 +10784,17 @@ class FinanzasApp {
         if (yearEl) yearEl.textContent = String(this.currentYear);
 
         document.querySelectorAll('#mobileSummaryTabs .mobile-summary-tab').forEach((btn) => {
-            const active = btn.dataset.summaryTab === tab;
+            const tabKey = btn.dataset.summaryTab;
+            const enabled = tabKey === 'anio' || this.isFeatureTabEnabled(tabKey);
+            const active = tabKey === tab;
             btn.className = 'mobile-summary-tab w-full min-w-0 min-h-[40px] px-1.5 sm:px-3 py-1.5 text-xs rounded-lg transition-all text-center truncate ' + (
                 active
                     ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
-            );
+            ) + (enabled ? '' : ' hidden');
+            btn.hidden = !enabled;
         });
+        this.updateFeatureNavVisibility();
 
         if (!bodyEl) return;
         bodyEl.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400 text-center py-6">Cargando resumen...</p>';

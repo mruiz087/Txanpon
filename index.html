@@ -121,6 +121,121 @@
                 padding-right: 1.25rem;
             }
         }
+        [hidden] {
+            display: none !important;
+        }
+        @media (max-width: 767px) {
+            #mainScrollViewport {
+                padding: 0.625rem 0.625rem 5rem;
+            }
+            #registroView .registro-form-card {
+                padding: 0.75rem;
+            }
+            #registroView #firstUseGuideCard {
+                padding: 0.75rem;
+                margin-bottom: 0.75rem;
+            }
+            #registroView #registroQuickTemplatesBar {
+                margin-bottom: 0.5rem;
+                padding: 0.45rem 0.625rem;
+            }
+            #registroView #quickTemplatesList {
+                margin-top: 0.375rem;
+            }
+            #registroView .quick-tpl-empty {
+                display: none;
+            }
+            #registroView #movimientoForm > * + * {
+                margin-top: 0.5rem;
+            }
+            #registroView #camposGasto > * + *,
+            #registroView #camposIngreso > * + *,
+            #registroView #camposTransferencia > * + * {
+                margin-top: 0.5rem;
+            }
+            #registroView .tipo-seg-label {
+                padding: 0.375rem 0.5rem;
+                font-size: 0.75rem;
+            }
+            #registroView .registro-amount-box {
+                padding: 0.5rem 0.75rem;
+            }
+            #registroView #movimientoImporte,
+            #registroView .registro-euro-sign {
+                font-size: 1.5rem;
+                line-height: 1.2;
+            }
+            #registroView .registro-date-acc-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.5rem;
+            }
+            #registroView .registro-date-acc-grid label {
+                margin-bottom: 0.2rem;
+                font-size: 0.6875rem;
+            }
+            #registroView #movimientoFecha,
+            #registroView #movimientoCuenta,
+            #registroView #movimientoCuentaOrigen,
+            #registroView #movimientoCuentaDestino {
+                padding: 0.4rem 0.5rem;
+                font-size: 0.8125rem;
+            }
+            #registroView #registroGroupPicker,
+            #registroView #registroIncomePicker {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 0.375rem;
+            }
+            #registroView #registroGroupPicker .registro-group-btn,
+            #registroView #registroIncomePicker .registro-income-btn {
+                padding: 0.35rem 0.45rem;
+                gap: 0.35rem;
+                border-radius: 0.625rem;
+            }
+            #registroView #registroGroupPicker .registro-group-btn > span:first-child,
+            #registroView #registroIncomePicker .registro-income-btn > span:first-child {
+                width: 1.25rem;
+                height: 1.25rem;
+                border-radius: 0.375rem;
+            }
+            #registroView #registroGroupPicker .registro-group-btn > span:first-child svg,
+            #registroView #registroIncomePicker .registro-income-btn > span:first-child svg {
+                width: 0.75rem;
+                height: 0.75rem;
+            }
+            #registroView #registroGroupPicker .registro-group-btn > span:last-child,
+            #registroView #registroIncomePicker .registro-income-btn > span:last-child {
+                font-size: 0.6875rem;
+            }
+            #registroView #registroPartidaPicker {
+                max-height: 6rem;
+                gap: 0.375rem;
+            }
+            #registroView #registroPartidaPicker .registro-partida-btn {
+                padding: 0.35rem 0.5rem;
+            }
+            #registroView #movimientoGastoParejaWrap {
+                padding: 0.45rem 0.625rem;
+            }
+            #registroView #movimientoParejaHint {
+                display: none;
+            }
+            #registroView .registro-footer-opts {
+                padding-top: 0.5rem;
+            }
+            #registroView .registro-footer-opts > * + * {
+                margin-top: 0.45rem;
+            }
+            #registroView #movimientoObservaciones {
+                padding: 0.45rem 0.65rem;
+                font-size: 0.8125rem;
+            }
+            #registroView #movimientoSubmitBtn {
+                padding-top: 0.625rem;
+                padding-bottom: 0.625rem;
+                font-size: 0.9375rem;
+            }
+        }
 
         /* Mobile table scroll */
         .mobile-scroll {
@@ -560,7 +675,7 @@
 
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             <!-- Form Column -->
-                            <div class="lg:col-span-7 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
+                            <div class="registro-form-card lg:col-span-7 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6">
                                 <!-- Editing Banner -->
                                 <div id="editingBanner" class="hidden mb-4 px-3.5 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 flex flex-wrap items-center justify-between gap-2">
                                     <span id="editingBannerLabel" class="text-xs font-medium text-blue-700 dark:text-blue-300 min-w-0">Editando movimiento existente</span>
@@ -574,7 +689,7 @@
                                             <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0"></i>
                                             Plantillas rápidas
                                         </span>
-                                        <button type="button" id="saveCurrentTemplateBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+                                        <button type="button" id="saveCurrentTemplateBtn" class="inline-flex items-center gap-1 px-2.5 py-1 md:py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
                                             <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Guardar actual</span>
                                         </button>
@@ -610,7 +725,7 @@
                                     </div>
 
                                     <!-- Hero Amount Input -->
-                                    <div class="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4">
+                                    <div class="registro-amount-box rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4">
                                         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                                             <label for="movimientoImporte" class="block text-xs font-medium text-slate-500 dark:text-slate-400" id="movimientoImporteLabel">Importe (€)</label>
                                             <span id="movimientoMathHint" class="hidden inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 dark:text-blue-400" title="Operaciones rápidas activadas en casillas numéricas">
@@ -619,14 +734,14 @@
                                             </span>
                                         </div>
                                         <div class="flex items-baseline gap-2">
-                                            <span class="text-2xl sm:text-3xl font-mono font-semibold text-slate-400 dark:text-slate-500 select-none">€</span>
+                                            <span class="registro-euro-sign text-2xl sm:text-3xl font-mono font-semibold text-slate-400 dark:text-slate-500 select-none">€</span>
                                             <input type="number" step="0.01" inputmode="decimal" id="movimientoImporte" class="no-spinner w-full bg-transparent text-3xl sm:text-4xl font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none placeholder:text-slate-300 dark:placeholder:text-slate-700" required placeholder="0,00" autofocus>
                                         </div>
-                                        <p id="transferAmountHint" class="hidden text-xs text-blue-600 dark:text-blue-400 mt-2"></p>
+                                        <p id="transferAmountHint" class="hidden text-xs text-blue-600 dark:text-blue-400 mt-1.5"></p>
                                     </div>
 
                                     <!-- Date & Simple Account Row -->
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                    <div class="registro-date-acc-grid grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                         <div class="min-w-0">
                                             <label for="movimientoFecha" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Fecha</label>
                                             <input type="date" id="movimientoFecha" class="w-full px-3 py-2.5 text-sm font-mono tabular-nums bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
@@ -637,13 +752,13 @@
                                                 <option value="">Cuenta...</option>
                                             </select>
                                             <p id="movimientoCuentaHint" class="hidden text-[11px] text-slate-500 dark:text-slate-400 mt-1 break-words"></p>
-                                            <p id="movimientoSaldoResultante" class="hidden text-[11px] font-mono tabular-nums mt-1.5 text-slate-600 dark:text-slate-300 break-words"></p>
+                                            <p id="movimientoSaldoResultante" class="hidden text-[11px] font-mono tabular-nums mt-1 text-slate-600 dark:text-slate-300 truncate"></p>
                                         </div>
                                     </div>
 
                                     <!-- Transfer Fields -->
                                     <div id="camposTransferencia" class="hidden space-y-3.5">
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                        <div class="registro-date-acc-grid grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                             <div class="min-w-0">
                                                 <label for="movimientoCuentaOrigen" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Cuenta origen</label>
                                                 <select id="movimientoCuentaOrigen" class="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -683,7 +798,7 @@
                                         </select>
 
                                         <div>
-                                            <div class="flex items-center justify-between mb-2">
+                                            <div class="flex items-center justify-between mb-1.5">
                                                 <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Categoría</span>
                                                 <button type="button" onclick="app.showView('categorias')" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">Gestionar</button>
                                             </div>
@@ -691,9 +806,9 @@
                                         </div>
 
                                         <div id="registroPartidaWrap">
-                                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                                <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Subcategoría</span>
-                                                <input type="search" id="registroCatSearch" placeholder="Buscar subcategoría..." class="px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-48">
+                                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                                <span class="text-xs font-medium text-slate-600 dark:text-slate-400 shrink-0">Subcategoría</span>
+                                                <input type="search" id="registroCatSearch" placeholder="Buscar..." class="px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-36 sm:w-48">
                                             </div>
                                             <div id="registroPartidaPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-0.5"></div>
                                         </div>
@@ -814,14 +929,14 @@
                                     <div id="camposIngreso" class="relative hidden space-y-4">
                                         <select id="movimientoTipoIngreso" class="sr-only" aria-hidden="true" tabindex="-1"></select>
                                         <div>
-                                            <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">Categoría de ingreso</span>
+                                            <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Categoría de ingreso</span>
                                             <div id="registroIncomePicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                                         </div>
 
                                     </div>
 
                                     <!-- Recurrence + Note -->
-                                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                                    <div class="registro-footer-opts pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                                         <div class="flex items-center justify-between">
                                             <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Movimiento recurrente</span>
                                             <label class="relative inline-flex items-center cursor-pointer">
@@ -847,8 +962,8 @@
                                         </div>
 
                                         <div>
-                                            <label for="movimientoObservaciones" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Descripción / Nota (opcional)</label>
-                                            <input type="text" id="movimientoObservaciones" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej. Supermercado, taller, comentario (visible en Año Fiscal y búsquedas)">
+                                            <label for="movimientoObservaciones" class="hidden md:block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Descripción / Nota (opcional)</label>
+                                            <input type="text" id="movimientoObservaciones" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Descripción / Nota (opcional): súper, taller...">
                                         </div>
                                     </div>
 
@@ -1476,31 +1591,29 @@
                     <div id="nominasView" class="view-content hidden">
                         <div id="nominasContainer" class="max-w-3xl mx-auto space-y-4">
                             <!-- Top toolbar: Month nav + View mode toggle + Year actions -->
-                            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1">
-                                        <button type="button" id="nominasModeMonthBtn" class="nominas-mode-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-mode="month">
-                                            Mes a mes
-                                        </button>
-                                        <button type="button" id="nominasModeSheetBtn" class="nominas-mode-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-mode="sheet">
-                                            Hoja anual (Ene–Dic)
-                                        </button>
-                                    </div>
-                                    <div id="nominasMonthNavGroup" class="flex items-center gap-1.5">
-                                        <button type="button" id="nominasPrevMonthBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0" title="Mes anterior">
-                                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                                        </button>
-                                        <select id="nominasMonthSelect" class="px-3 py-1.5 text-sm font-semibold capitalize border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl"></select>
-                                        <button type="button" id="nominasNextMonthBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0" title="Mes siguiente">
-                                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                                        </button>
-                                    </div>
+                            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
+                                <div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1">
+                                    <button type="button" id="nominasModeMonthBtn" class="nominas-mode-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-mode="month">
+                                        Mes a mes
+                                    </button>
+                                    <button type="button" id="nominasModeSheetBtn" class="nominas-mode-btn px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-mode="sheet">
+                                        Hoja anual (Ene–Dic)
+                                    </button>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" id="nominasPropagateBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap" title="Copiar cuantías base del mes seleccionado a los meses siguientes">
+                                <div id="nominasMonthNavGroup" class="flex items-center gap-1.5">
+                                    <button type="button" id="nominasPrevMonthBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0" title="Mes anterior">
+                                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                    </button>
+                                    <select id="nominasMonthSelect" class="px-2.5 py-1.5 text-xs sm:text-sm font-semibold capitalize border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-xl"></select>
+                                    <button type="button" id="nominasNextMonthBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0" title="Mes siguiente">
+                                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-center gap-2">
+                                    <button type="button" id="nominasPropagateBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap" title="Copiar cuantías base del mes seleccionado a los meses siguientes">
                                         Propagar mes → Dic
                                     </button>
-                                    <button type="button" id="nominasRecalcAllBtn" class="px-3 py-1.5 text-xs font-medium rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 whitespace-nowrap" title="Calcular/recalcular todos los meses del año manteniendo tus celdas manuales o según datos">
+                                    <button type="button" id="nominasRecalcAllBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 whitespace-nowrap" title="Calcular/recalcular todos los meses del año manteniendo tus celdas manuales o según datos">
                                         Recalcular año
                                     </button>
                                 </div>
@@ -2432,7 +2545,7 @@
                         </span>
                         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                     </button>
-                    <button type="button" id="mobileSummaryNominasBtn" data-mobile-summary="nominas" class="mobile-summary-trigger w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors">
+                    <button type="button" id="mobileSummaryNominasBtn" data-mobile-summary="nominas" class="mobile-summary-trigger hidden w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors" hidden>
                         <span class="flex items-center gap-3 min-w-0">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
                             <span class="min-w-0">
@@ -2442,7 +2555,7 @@
                         </span>
                         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                     </button>
-                    <button type="button" id="mobileSummaryDeclaracionBtn" data-mobile-summary="declaracion" class="mobile-summary-trigger w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors">
+                    <button type="button" id="mobileSummaryDeclaracionBtn" data-mobile-summary="declaracion" class="mobile-summary-trigger hidden w-full min-h-[48px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors" hidden>
                         <span class="flex items-center gap-3 min-w-0">
                             <i data-lucide="landmark" class="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0"></i>
                             <span class="min-w-0">
@@ -2486,11 +2599,11 @@
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
-                <div class="px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
+                <div id="mobileSummaryTabsWrap" class="px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
                     <div id="mobileSummaryTabs" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70">
                         <button type="button" data-summary-tab="anio" class="mobile-summary-tab min-w-0 min-h-[40px] px-1.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center truncate">Año Fiscal</button>
-                        <button type="button" data-summary-tab="nominas" class="mobile-summary-tab min-w-0 min-h-[40px] px-1.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center truncate">Nóminas</button>
-                        <button type="button" data-summary-tab="declaracion" class="mobile-summary-tab min-w-0 min-h-[40px] px-1.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center truncate">Declaración</button>
+                        <button type="button" data-summary-tab="nominas" class="mobile-summary-tab hidden min-w-0 min-h-[40px] px-1.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center truncate" hidden>Nóminas</button>
+                        <button type="button" data-summary-tab="declaracion" class="mobile-summary-tab hidden min-w-0 min-h-[40px] px-1.5 py-1.5 text-xs font-medium rounded-lg transition-all text-center truncate" hidden>Declaración</button>
                     </div>
                 </div>
                 <div id="mobileSummaryBody" class="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] space-y-4"></div>
@@ -2688,13 +2801,13 @@
                 </div>
 
                 <!-- Settings Navigation Tabs -->
-                <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-x-auto shrink-0">
-                    <div id="settingsTabs" class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 min-w-max" role="tablist" aria-label="Categorías de configuración">
-                        <button type="button" data-settings-tab="general" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">General</button>
-                        <button type="button" data-settings-tab="cuentas" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Cuentas y Registro</button>
-                        <button type="button" data-settings-tab="fiscal" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Fiscalidad y Vistas</button>
-                        <button type="button" data-settings-tab="peajes" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Peajes</button>
-                        <button type="button" data-settings-tab="datos" class="settings-tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Sync y Datos</button>
+                <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex justify-center shrink-0">
+                    <div id="settingsTabs" class="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 w-fit max-w-full" role="tablist" aria-label="Categorías de configuración">
+                        <button type="button" data-settings-tab="general" class="settings-tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">General</button>
+                        <button type="button" data-settings-tab="cuentas" class="settings-tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Cuentas y Registro</button>
+                        <button type="button" data-settings-tab="fiscal" class="settings-tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Fiscalidad y Vistas</button>
+                        <button type="button" data-settings-tab="peajes" class="settings-tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Peajes</button>
+                        <button type="button" data-settings-tab="datos" class="settings-tab-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0" role="tab">Sync y Datos</button>
                     </div>
                 </div>
 
@@ -2835,8 +2948,8 @@
 
                         <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
                             <div>
-                                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pestañas opcionales (solo escritorio)</h4>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Muestra u oculta estos módulos en la barra lateral de escritorio.</p>
+                                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Módulos opcionales</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Muestra u oculta estos módulos en la barra lateral de escritorio y en «Más» en móvil.</p>
                             </div>
                             <div class="flex items-center justify-between gap-3 pt-1">
                                 <span class="text-sm font-medium text-slate-800 dark:text-slate-200 min-w-0">Mostrar Nóminas</span>
@@ -3253,8 +3366,8 @@
                 </div>
 
                 <!-- Tabs internas del modal -->
-                <div class="px-4 sm-px-5 pt-3 pb-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-x-auto shrink-0">
-                    <div class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1 min-w-max" role="tablist">
+                <div class="px-4 sm-px-5 pt-3 pb-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
+                    <div class="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 p-1 w-fit max-w-full" role="tablist">
                         <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-900/5 dark:ring-white/10" data-adjust-tab="general">Generales y trabajo</button>
                         <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-adjust-tab="scales">Escalas IRPF</button>
                         <button type="button" class="renta-adjust-tab-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100" data-adjust-tab="deductions">Deducciones y límites</button>
@@ -3563,21 +3676,21 @@
 
     <!-- JavaScript Files -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="js/database.js?v=1.7.0"></script>
-    <script src="js/encryption.js?v=1.7.0"></script>
-    <script src="js/categories.js?v=1.7.0"></script>
-    <script src="js/math-input.js?v=1.7.0"></script>
-    <script src="js/tax-engine.js?v=1.7.0"></script>
-    <script src="js/payroll.js?v=1.7.0"></script>
-    <script src="js/rental.js?v=1.7.0"></script>
-    <script src="js/accounts.js?v=1.7.0"></script>
-    <script src="js/google-config.js?v=1.7.0"></script>
-    <script src="js/drive-sync.js?v=1.7.0"></script>
-    <script src="js/tolls.js?v=1.7.0"></script>
-    <script src="js/demo-data.js?v=1.7.0"></script>
-    <script src="js/app.js?v=1.7.0"></script>
-    <script src="js/ui.js?v=1.7.0"></script>
-    <script src="js/backup.js?v=1.7.0"></script>
-    <script src="js/main.js?v=1.7.0"></script>
+    <script src="js/database.js?v=1.7.3"></script>
+    <script src="js/encryption.js?v=1.7.3"></script>
+    <script src="js/categories.js?v=1.7.3"></script>
+    <script src="js/math-input.js?v=1.7.3"></script>
+    <script src="js/tax-engine.js?v=1.7.3"></script>
+    <script src="js/payroll.js?v=1.7.3"></script>
+    <script src="js/rental.js?v=1.7.3"></script>
+    <script src="js/accounts.js?v=1.7.3"></script>
+    <script src="js/google-config.js?v=1.7.3"></script>
+    <script src="js/drive-sync.js?v=1.7.3"></script>
+    <script src="js/tolls.js?v=1.7.3"></script>
+    <script src="js/demo-data.js?v=1.7.3"></script>
+    <script src="js/app.js?v=1.7.3"></script>
+    <script src="js/ui.js?v=1.7.3"></script>
+    <script src="js/backup.js?v=1.7.3"></script>
+    <script src="js/main.js?v=1.7.3"></script>
 </body>
 </html>

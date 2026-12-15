@@ -620,6 +620,8 @@ class DemoDataManager {
         };
         const id = await db.addAccount(defaultAccount);
 
+        await db.setSetting('showNominasTab', false);
+        await db.setSetting('showDeclaracionTab', false);
         await db.setSetting(this.SETTING_KEY, false);
         await db.setSetting('demoSeedDismissed', true);
 
